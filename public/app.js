@@ -43,7 +43,7 @@ function words(s) {
   $("letters").textContent = s.letters.length;
   $("slider").max = Math.max(1, events.length);
   $("slider").value = shown;
-  const e = events[shown - 1];
+  const e = events.slice(0, shown).findLast((x) => x.kind !== "wake"); // that the house woke up is no news
   $("line").textContent = e ? `${when(e.at)}: ${tell(e)}` : "The window is dark. Nobody has asked for a candle yet.";
   $("stage").setAttribute("aria-label", s.lit ? `A knitted house at night, one candle in the window, and ${s.things.length} decorations: ${s.things.slice(-12).map((t) => t.name).join(", ")}` : "A knitted house at night with a dark window");
 }

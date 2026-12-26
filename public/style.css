@@ -65,7 +65,7 @@ dialog form button, dialog form a { min-height: 2.8rem; padding: .6rem 1.1rem; b
   /* on a phone the house fills the width, and the street can be pushed left and right */
   #scene { width: auto; min-width: 0; height: min(58svh, 34rem); aspect-ratio: 16 / 9; }
   #caption { top: 2.2rem; }
-  #envelope { right: 1rem; bottom: auto; top: calc(min(58svh, 34rem) - 8.5rem); width: 11.5rem; padding: .7rem .8rem; font-size: 1rem; }
+  #envelope { right: 1rem; bottom: auto; top: calc(min(58svh, 34rem) - 11rem); width: 11.5rem; padding: .7rem .8rem; font-size: 1rem; }
   #envelope b { padding-top: 2.2rem; font-size: .85rem; }
   #label { grid-template-columns: 1fr; margin: 0 .5rem 1rem; padding: 1.1rem 1.2rem; }
   #ring { order: -1; }
