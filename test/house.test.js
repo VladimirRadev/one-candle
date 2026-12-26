@@ -75,7 +75,7 @@ test("300 rings a day, and the money for the agent stays", async () => {
   assert.match((await house.ring("a duck", "new")).no, /300 times/);
   const poor = setup();
   order(poor.house);
-  poor.record.add("refused", "agent", { reason: "x", cost: MONEY.all - MONEY.spentBefore - MONEY.keepForAgent });
+  poor.record.add("refused", "agent", { reason: "x", cost: MONEY.all - MONEY.spentBefore - MONEY.agentPerDay * 6 });
   const r = await poor.house.ring("a duck", "new");
   assert.equal(r.piece.from, "attic");
   assert.equal(r.piece.wish, undefined);

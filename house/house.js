@@ -7,7 +7,7 @@ import { wishProblem, nameProblem } from "./words.js";
 import { replay } from "../public/record.js";
 import { execFileSync } from "node:child_process";
 
-export const MONEY = { spentBefore: 0.92, all: 3, keepForAgent: 0.7 }; // dollars; 0.92 went into choosing the model and into tests
+export const MONEY = { spentBefore: 0.92, all: 3, agentPerDay: 0.22, until: "2027-01-02T08:00:00Z" }; // dollars; 0.92 went into choosing the model and into tests
 export const LIMIT = { ringSeconds: 120, ringsPerDay: 300, letter: 1400 };
 
 export function openHouse(record, { ask = askModel, mayShow = mayShowModel, now = Date.now, random = Math.random } = {}) {
@@ -17,6 +17,7 @@ export function openHouse(record, { ask = askModel, mayShow = mayShowModel, now 
   const oneByOne = (f) => (busy = busy.then(f, f)); // two pieces never look for a place at the same time
   const state = () => replay(record.events);
   const left = () => MONEY.all - MONEY.spentBefore - state().cost;
+  const forAgent = () => MONEY.agentPerDay * Math.max(0, (Date.parse(MONEY.until) - now()) / 864e5); // visitors cannot spend this
   const today = () => new Date(now()).toISOString().slice(0, 10);
 
   function hang(zone, knit, { by, ...more }, visitor = false) {
@@ -94,7 +95,7 @@ export function openHouse(record, { ask = askModel, mayShow = mayShowModel, now 
       visitors.set(who, t);
       if (visitors.size > 5000) visitors.delete(visitors.keys().next().value);
       wish = wish.trim();
-      if (left() <= MONEY.keepForAgent) { // no money for the model: nobody can check the wish, so it is not shown
+      if (left() <= forAgent()) { // no money for the model: nobody can check the wish, so it is not shown
         record.add("ring", "visitor", { shown: false, reason: "wool" });
         return { piece: await oneByOne(() => hangFromAttic({ by: "visitor" }, true)), note: "The agent has used up its wool money, so it took something from the attic for you." };
       }
