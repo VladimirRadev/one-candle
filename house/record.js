@@ -17,8 +17,9 @@ export function openRecord(file) {
     /** After Fly's restore the disk only knows the first candle. The association brings its copy of the file back,
      *  writes the restore below it, and what happened here in the meantime follows after that. */
     giveBack(copy, more) {
-      if (!copy.length || copy.some((e, i) => e.n !== i + 1) || (events.length && (copy.length < events.length || JSON.stringify(copy[0]) !== JSON.stringify(events[0])))) throw new Error("this copy does not continue our record");
-      const meanwhile = events.filter((e) => e.at > copy.at(-1).at);
+      const end = copy.at(-1)?.at, meanwhile = events.filter((e) => e.at > end);
+      const known = events.slice(0, events.length - meanwhile.length);
+      if (!copy.length || copy.some((e, i) => e.n !== i + 1) || known.some((e, i) => JSON.stringify(e) !== JSON.stringify(copy[i]))) throw new Error("this copy does not continue our record");
       const all = [...copy, more, ...meanwhile].map((e, i) => ({ ...e, n: i + 1 }));
       writeFileSync(file + ".new", all.map((e) => JSON.stringify(e) + "\n").join(""));
       renameSync(file + ".new", file);

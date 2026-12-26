@@ -88,8 +88,7 @@ test("after a restore the copy of the association continues the record, and noth
   const copy = structuredClone(record.events), at = new Date().toISOString();
   await new Promise((r) => setTimeout(r, 5));
   const again = setup();
-  again.record.giveBack(one, { kind: "wake", at: one[0].at, slept: 1 }); // the disk after Fly's restore: only the order
-  again.record.events.length = 1;
+  again.record.events.push(...one); // the disk after Fly's restore: only the order
   await again.house.ring("a duck", "x"); // somebody rings before the association is back
   const e = again.house.restored(copy, at);
   const s = again.house.state();
@@ -97,7 +96,7 @@ test("after a restore the copy of the association continues the record, and noth
   assert.deepEqual([s.things.length, s.hung, s.clears, s.lit, s.rings], [1, 2, 1, true, 1]);
   assert.deepEqual(again.record.events.map((x) => x.n), again.record.events.map((_, i) => i + 1));
   assert.throws(() => again.house.restored(copy.slice(1), at), /does not continue/);
-  assert.throws(() => again.house.restored([{ ...copy[0], text: "other" }, ...again.record.events.slice(1)], at), /does not continue/);
+  assert.throws(() => again.house.restored([{ ...copy[0], text: "other" }, ...copy.slice(1)], at), /does not continue/);
 });
 test("letters are plain text", () => {
   const { house } = setup();

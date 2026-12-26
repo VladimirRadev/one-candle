@@ -2,8 +2,18 @@
 const GATE = "http://sprite.internal/v1/gateway/custom_api/xC_uurMLnJeywFAWaAThXQ/chat/completions";
 const PRICE = { "zai-org/GLM-5.4": [1.4, 4.4], "thinkingmachines/Inkling-2-Small": [0.3, 1.0] }; // dollars for a million tokens, in and out
 
+let open = 0;
+const waiting = [];
+/** Fly's gateway refuses more than about 16 open calls, so the ninth has to wait. */
+async function turn(f) {
+  if (open >= 8) await new Promise((go) => waiting.push(go));
+  open++;
+  try { return await f(); } finally { open--; waiting.shift()?.(); }
+}
+
 /** Returns { text, cost, ms, model }. Throws an error with .cost when the call was paid but useless. */
-export async function ask(messages, { model = "zai-org/GLM-5.4", effort, maxTokens = 3000, seconds = 100, temperature = 0.8, url = process.env.MODEL_URL ?? GATE } = {}) {
+export const ask = (messages, options) => turn(() => call(messages, options));
+async function call(messages, { model = "zai-org/GLM-5.4", effort, maxTokens = 3000, seconds = 100, temperature = 0.8, url = process.env.MODEL_URL ?? GATE } = {}) {
   const start = Date.now();
   const r = await fetch(url, {
     method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(seconds * 1000),

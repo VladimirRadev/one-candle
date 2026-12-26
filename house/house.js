@@ -34,23 +34,22 @@ export function openHouse(record, { ask = askModel, mayShow = mayShowModel, now 
   const FULL = { reason: "there is no free place left on the street", full: true };
 
   /** Two tries for the model, then the box in the attic. Every refused chart is an event. */
-  async function decorate(model, effort) {
-    const s = state(), letter = s.letters.at(-1);
-    if (!place((size) => fromAttic("a brass bell", size), { zone: "sky", size: 14, things: s.things })) return record.add("refused", "agent", FULL);
+  async function decorate({ by, wish, model = "zai-org/GLM-5.4", effort }) {
+    const s = state(), letter = s.letters.at(-1), more = { by, ...(wish && { wish }) };
     let refused;
     for (let i = 0; i < 2 && left() > 0.02; i++) {
       let a;
       try {
-        a = await ask(decorationMessages({ letter: letter && `${letter.title}. ${letter.body}`, hanging: s.things.map((t) => t.name), refused }), { model, effort, maxTokens: 6000 });
-        const { zone } = readDecoration(a.text, 18);
-        const done = await oneByOne(() => hang(random() < 0.15 ? "neighbours" : zone, (size) => readDecoration(a.text, size), { by: "agent", from: "model", model, ms: a.ms, cost: a.cost }));
-        return done ?? record.add("refused", "agent", { ...FULL, cost: a.cost });
+        a = await ask(decorationMessages({ wish, letter: letter && `${letter.title}. ${letter.body}`, hanging: s.things.map((t) => t.name), refused }), { model, effort, maxTokens: 6000, seconds: wish ? 40 : 110 });
+        const zone = !wish && random() < 0.15 ? "neighbours" : readDecoration(a.text, 18).zone;
+        const done = await oneByOne(() => hang(zone, (size) => readDecoration(a.text, size), { ...more, from: "model", model, ms: a.ms, cost: a.cost }, !!wish));
+        return done ?? record.add("refused", by, { ...FULL, cost: a.cost });
       } catch (e) {
         refused = e.message;
-        record.add("refused", "agent", { reason: e.message, model, cost: a?.cost ?? e.cost });
+        record.add("refused", by, { reason: e.message, model, cost: a?.cost ?? e.cost });
       }
     }
-    return (await oneByOne(() => hangFromAttic({ by: "agent" }))) ?? record.add("refused", "agent", FULL);
+    return (await oneByOne(() => hangFromAttic(more, !!wish))) ?? record.add("refused", by, FULL);
   }
 
   return {
@@ -65,10 +64,11 @@ export function openHouse(record, { ask = askModel, mayShow = mayShowModel, now 
     async hour() {
       const s = state();
       if (!s.lit) return { nothing: "nobody has asked for a candle yet" };
+      if (!s.full && !place((size) => fromAttic("a brass bell", size), { zone: "sky", size: 14, things: s.things })) return record.add("refused", "agent", FULL);
       if (s.full) return { nothing: "the street is full, the association has to come" };
       // the full hour goes to the model that draws better, the half hour to the one that is faster
       const careful = new Date(now()).getUTCMinutes() < 30;
-      return careful ? decorate("thinkingmachines/Inkling-2-Small") : decorate("zai-org/GLM-5.4", "low");
+      return decorate({ by: "agent", ...(careful ? { model: "thinkingmachines/Inkling-2-Small" } : { effort: "low" }) });
     },
     /** A visitor. who is only used to count, it is never written down. */
     async ring(wish, who) {
@@ -86,18 +86,18 @@ export function openHouse(record, { ask = askModel, mayShow = mayShowModel, now 
         record.add("ring", "visitor", { shown: false, reason: "wool" });
         return { piece: await oneByOne(() => hangFromAttic({ by: "visitor" }, true)), note: "The agent has used up its wool money, so it took something from the attic for you." };
       }
-      const [check, piece] = await Promise.allSettled([mayShow(wish), draw(wish)]);
-      if (check.status === "rejected" || !check.value.ok) {
-        const spent = (check.value?.cost ?? 0) + piece.value.failed.reduce((sum, f) => sum + (f.cost ?? 0), piece.value.cost ?? 0);
-        record.add("ring", "visitor", { shown: false, reason: check.status === "rejected" ? "unchecked" : "taste", cost: +spent.toFixed(6) });
-        if (check.status === "rejected") return { piece: await oneByOne(() => hangFromAttic({ by: "visitor" }, true)), note: "Nobody was there to check your wish, so the agent took something from the attic for you." };
+      let check;
+      try { check = await mayShow(wish); } catch {
+        record.add("ring", "visitor", { shown: false, reason: "unchecked" });
+        return { piece: await oneByOne(() => hangFromAttic({ by: "visitor" }, true)), note: "Nobody was there to check your wish, so the agent took something from the attic for you." };
+      }
+      if (!check.ok) {
+        record.add("ring", "visitor", { shown: false, reason: "taste", cost: check.cost });
         return { no: "The agent read your wish twice and will not hang it. Try a sillier and kinder one." };
       }
-      record.add("ring", "visitor", { shown: true, wish, cost: check.value.cost });
-      for (const e of piece.value.failed) record.add("refused", "visitor", e);
-      const { text, zone, model, ms, cost } = piece.value;
-      if (text) return { piece: await oneByOne(() => hang(zone, (size) => readDecoration(text, size), { by: "visitor", from: "model", model, ms, cost, wish }, true)) };
-      return { piece: await oneByOne(() => hangFromAttic({ by: "visitor", wish }, true)), note: "The agent could not knit that, so it took something from the attic for you." };
+      record.add("ring", "visitor", { shown: true, wish, cost: check.cost });
+      const piece = await decorate({ by: "visitor", wish, effort: "low" });
+      return { piece, ...(piece.from === "attic" && { note: "The agent could not knit that, so it took something from the attic for you." }) };
     },
     /** A letter of the association. */
     letter({ title, body, measured, orders, model }) {
@@ -108,18 +108,4 @@ export function openHouse(record, { ask = askModel, mayShow = mayShowModel, now 
     restored: (copy, at) => record.giveBack(copy, { n: 0, at, kind: "restore", by: "association", removed: replay(copy).things.length }),
     wake: (slept) => state().lit && record.add("wake", "house", { slept: Math.round(slept) }),
   };
-
-  /** The drawing for a visitor is made while his wish is still being checked. Nothing is shown before both are done. */
-  async function draw(wish) {
-    const s = state(), failed = [];
-    for (let i = 0; i < 2; i++) {
-      let a;
-      try {
-        a = await ask(decorationMessages({ wish, hanging: s.things.map((t) => t.name), refused: failed[0]?.reason }), { effort: "low", seconds: 40 });
-        const { zone } = readDecoration(a.text, 21);
-        return { ...a, zone, failed };
-      } catch (e) { failed.push({ reason: e.message, model: a?.model, cost: a?.cost ?? e.cost }); }
-    }
-    return { failed };
-  }
 }

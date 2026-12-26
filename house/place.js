@@ -47,6 +47,8 @@ export function place(knit, { zone, size, things, random = Math.random, force = 
   const { top, pieces, marks } = survey(things);
   for (const now of [size, Math.max(14, Math.round(size * 0.75)), 14]) {
     const piece = knit(now), w = piece.chart[0].length, h = piece.chart.length;
+    const own = piece.chart.join("").replaceAll(".", "").length;
+    let least = null;
     for (const part of [zone, ...NEXT[zone]]) {
       let best = null;
       for (const [x, y] of spots(part, w, h)) {
@@ -59,10 +61,12 @@ export function place(knit, { zone, size, things, random = Math.random, force = 
         if (best && cost >= best.cost) continue;
         if (!force && [...hidden].some(([n, k]) => pieces[n].seen - k < pieces[n].all * (1 - MAY_COVER))) continue;
         if (!force && marks.some((m, i) => dark[i] && m.seen - dark[i] < m.all * (1 - LANDMARK_COVER))) continue;
-        best = { cost, x, y };
+        best = { cost, x, y, zone: part };
       }
-      if (best) return { ...piece, zone: part, x: best.x, y: best.y };
+      if (best && (!least || best.cost < least.cost)) least = best;
+      if (least?.cost < own * 0.15) break; // a free place, no need to look at the next garden
     }
+    if (least) return { ...piece, zone: least.zone, x: least.x, y: least.y };
   }
   return null;
 }

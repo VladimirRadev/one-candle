@@ -42,8 +42,7 @@ async function street(req, res) {
     if (origin && new URL(origin).host !== host) return json(req, res, 403, { no: "Please ring at the door." });
     let wish;
     try { wish = JSON.parse(await read(req, 600)).wish; } catch (e) { return json(req, res, e.status ?? 400, { no: "The agent could not read that." }); }
-    // the platform writes the visitor's address into the last place of this list
-    const who = String(req.headers["x-forwarded-for"] ?? req.socket.remoteAddress).split(",").at(-1).trim();
+    const who = req.headers["fly-client-ip"] ?? req.socket.remoteAddress; // Fly writes this header, a visitor cannot
     return json(req, res, 200, await house.ring(wish, who));
   }
   if (req.method !== "GET" && req.method !== "HEAD") return json(req, res, 405, { no: "no" });

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Candle</title>
+<meta name="description" content="On 26 December I asked my agent for one candle. It has not stopped decorating since, and the neighbours are suing.">
+<meta name="theme-color" content="#0a0f2b">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+
+<main>
+  <div id="view" tabindex="0" aria-label="The knitted street. Use the arrow keys to look left and right on a small screen.">
+    <div id="scene">
+      <canvas id="stage" role="img" aria-label="A knitted house at night with one candle in the window"></canvas>
+      <button id="bell" aria-label="The doorbell. Go to the wish."></button>
+      <p id="tag" hidden></p>
+    </div>
+  </div>
+  <p id="caption" aria-live="polite"></p>
+  <button id="envelope" hidden><b></b><span></span></button>
+
+  <section id="label" aria-label="The house">
+    <div id="story">
+      <h1>One Candle</h1>
+      <p id="sentence">On 26 December I asked my agent for one candle. It has not stopped decorating since, and the neighbours are suing.</p>
+    </div>
+    <form id="ring">
+      <label for="wish">Ring the bell and wish for a decoration. The agent will knit it.</label>
+      <div>
+        <input id="wish" name="wish" maxlength="60" autocomplete="off" enterkeyhint="go" placeholder="a flamingo dressed as the pope" required>
+        <button>Ring</button>
+      </div>
+      <p id="answer" role="status"></p>
+    </form>
+    <dl id="numbers">
+      <div><dt>things since the first candle</dt><dd id="hung">0</dd></div>
+      <div><dt><button id="open-letters">letters from the neighbours</button></dt><dd id="letters">0</dd></div>
+      <div><dt>times restored to one candle</dt><dd id="clears">0</dd></div>
+      <div><dt>charts refused by the check</dt><dd id="refused">0</dd></div>
+    </dl>
+    <div id="time">
+      <button id="play">Watch it from the first candle</button>
+      <input id="slider" type="range" min="1" value="1" aria-label="Go through the record">
+      <p id="line"></p>
+    </div>
+    <p id="small">The neighbourhood association is invented, and the agent was told to overdo things. Every number and every stitch comes from the record. The bell is for everybody: one ring in two minutes, and no personal data is kept.</p>
+  </section>
+</main>
+
+<dialog id="post"><div id="papers"></div><form method="dialog"><button>Back to the street</button></form></dialog>
+<dialog id="notice">
+  <img id="photo" alt="">
+  <form method="dialog"><button type="button" id="share">Share</button><a id="save" download="notice-of-violation.png">Save the picture</a><button>Back to the street</button></form>
+</dialog>
+<script type="module" src="app.js"></script>
+</html>

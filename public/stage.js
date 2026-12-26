@@ -21,7 +21,7 @@ function spot(hex, power) {
 export function createStage(view, { still = false } = {}) {
   const base = baseRows();
   const light = canvas(W * 2, H * 2);
-  let s = 0, wool, things = [], candle = false, growing = null;
+  let s = 0, wool, bare, things = [], candle = false, growing = null;
 
   let lamps = [];
   // which piece lies on top at every stitch: a lamp below another piece does not shine through it
@@ -49,14 +49,16 @@ export function createStage(view, { still = false } = {}) {
     s = Math.min(next, 20);
     view.width = W * s;
     view.height = H * s;
-    wool = canvas(W * s, H * s);
+    [wool, bare] = [canvas(W * s, H * s), canvas(W * s, H * s)];
+    const g = bare.getContext("2d");
+    g.fillStyle = "#0a0f2b";
+    g.fillRect(0, 0, bare.width, bare.height);
+    knit(g, base, s);
     redraw();
   }
   function redraw() {
     const g = wool.getContext("2d");
-    g.fillStyle = "#0a0f2b";
-    g.fillRect(0, 0, wool.width, wool.height);
-    knit(g, base, s);
+    g.drawImage(bare, 0, 0);
     for (const t of things) sew(g, t);
   }
 
@@ -148,17 +150,22 @@ export function createStage(view, { still = false } = {}) {
       lamps = things.flatMap(lampsOf).filter(seen);
       if (s) redraw();
     },
-    /** Knits one more piece, row by row from below, then its lamps go on. */
+    /** Knits one more piece, row by row from below, then its lamps go on. With 0 seconds it is there at once. */
     hang(t, time, seconds = 1.2) {
-      growing = (g, now) => {
-        const part = Math.min(1, (now - time) / seconds);
-        sew(part >= 1 ? wool.getContext("2d") : g, t, Math.max(1, Math.round(part * t.chart.length)));
-        if (part < 1) return;
+      growing?.(null, Infinity); // the piece before is finished first
+      const finish = () => {
         growing = null;
-        g.drawImage(wool, 0, 0);
-        things.push(t);
+        sew(wool.getContext("2d"), t);
+        things = [...things.filter((o) => o !== t), t];
         cover(t);
-        lamps = [...lamps, ...lampsOf(t)].filter(seen);
+        lamps = things.flatMap(lampsOf).filter(seen);
+      };
+      if (!seconds) return finish();
+      growing = (g, now) => {
+        const part = (now - time) / seconds;
+        if (part < 1) return sew(g, t, Math.max(1, Math.ceil(part * t.chart.length)));
+        finish();
+        g?.drawImage(wool, 0, 0);
       };
     },
   };
