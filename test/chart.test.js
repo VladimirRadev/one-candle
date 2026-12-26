@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { knitShapes, trim, chartProblem, sewLamps, LIMITS } from "../public/chart.js";
-import { LIBRARY } from "../house/library.js";
+import { ATTIC, fromAttic } from "../house/library.js";
 
 const palette = { a: "#ff0000", b: "#00ff00" };
 const good = () => ({ chart: ["aaaaaa..", "aaaaaa..", "bbbbbb..", "bbbbbb..", "aaaaaa..", "aaaaaabb"], palette: { ...palette }, lamps: [[0, 0, "#ffffff", "blink"]] });
@@ -35,6 +35,10 @@ test("lamps sit on stitches", () => {
   assert.ok(lamps.length <= LIMITS.maxLamps && lamps.every(([x, y]) => chart[y][x] !== "."));
 });
 test("everything in the attic passes the same check as the model", () => {
-  assert.ok(Object.keys(LIBRARY).length >= 30);
-  for (const t of Object.values(LIBRARY)) assert.equal(chartProblem(t), null, t.name);
+  assert.ok(ATTIC.length >= 30);
+  for (const name of ATTIC) for (const size of [14, 18, 24, 34]) {
+    const t = fromAttic(name, size);
+    assert.equal(chartProblem(t), null, `${name} ${size}`);
+    assert.ok(Math.max(t.chart.length, t.chart[0].length) <= Math.max(size + 2, 32), `${name} ${size}`);
+  }
 });

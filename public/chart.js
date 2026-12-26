@@ -18,10 +18,11 @@ const toSegment = (x, y, x1, y1, x2, y2) => {
   return Math.hypot(x - x1 - t * dx, y - y1 - t * dy);
 };
 
+// "one" is the width of one stitch in the units of the drawing: nothing may become thinner than that
 const INSIDE = {
-  rect: ([x, y, w, h]) => (px, py) => px >= x && px < x + w && py >= y && py < y + h,
-  ellipse: ([cx, cy, rx, ry]) => (px, py) => ((px - cx) / Math.max(rx, 0.5)) ** 2 + ((py - cy) / Math.max(ry, 0.5)) ** 2 <= 1,
-  line: ([x1, y1, x2, y2, t = 1]) => (px, py) => toSegment(px, py, x1, y1, x2, y2) <= Math.max(t, 1) / 2 + 0.15,
+  rect: ([x, y, w, h], one) => (px, py) => px >= x && px < x + Math.max(w, one) && py >= y && py < y + Math.max(h, one),
+  ellipse: ([cx, cy, rx, ry], one) => (px, py) => ((px - cx) / Math.max(rx, one / 2)) ** 2 + ((py - cy) / Math.max(ry, one / 2)) ** 2 <= 1,
+  line: ([x1, y1, x2, y2, t = 1], one) => (px, py) => toSegment(px, py, x1, y1, x2, y2) <= Math.max(t, one) / 2 + 0.15 * one,
   poly: (n) => {
     const pts = [];
     for (let i = 0; i + 1 < n.length; i += 2) pts.push([n[i], n[i + 1]]);
@@ -30,18 +31,19 @@ const INSIDE = {
 };
 const NUMBERS = { rect: [4, 4], ellipse: [4, 4], line: [4, 5], poly: [6, 40] };
 
-/** Shapes are strings: "ellipse a 12 14 6 4". "." as the colour cuts a hole. Returns rows of letters. */
-export function knitShapes(shapes, w, h) {
+/** Shapes are strings: "ellipse a 12 14 6 4". "." as the colour cuts a hole. Returns rows of letters.
+ *  k knits the same drawing smaller or larger: 0.5 is half as many stitches in each direction. */
+export function knitShapes(shapes, w, h, k = 1) {
   if (!Array.isArray(shapes) || !shapes.length) throw new Error("no shapes");
-  const rows = Array.from({ length: h }, () => Array(w).fill("."));
+  const rows = Array.from({ length: Math.round(h * k) }, () => Array(Math.round(w * k)).fill("."));
   for (const s of shapes) {
     const [kind, colour, ...rest] = String(s).trim().split(/[\s,]+/);
     const n = rest.map(Number);
     if (!Object.hasOwn(INSIDE, kind)) throw new Error("unknown shape");
     if (!/^[a-z.]$/.test(colour)) throw new Error("bad colour letter");
     if (n.some((v) => !Number.isFinite(v)) || n.length < NUMBERS[kind][0] || n.length > NUMBERS[kind][1]) throw new Error("bad numbers in a shape");
-    const hit = INSIDE[kind](n);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (hit(x + 0.5, y + 0.5)) rows[y][x] = colour;
+    const hit = INSIDE[kind](n, 1 / k);
+    rows.forEach((r, y) => r.forEach((_, x) => { if (hit((x + 0.5) / k, (y + 0.5) / k)) r[x] = colour; }));
   }
   return rows.map((r) => r.join(""));
 }
@@ -99,4 +101,16 @@ export function sewLamps(chart, { count = 12, colours = ["#ffd45e"], mode = "ste
   }
   const cx = chart[0].length / 2, cy = chart.length / 2;
   return picked.sort((a, b) => Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(b[1] - cy, b[0] - cx)).map(([x, y], i) => [x, y, colours[i % colours.length], mode]);
+}
+
+/** A drawing becomes a piece: knitted so that its longer side has "size" stitches, unused colours gone, lamps sewn on. */
+export function knitPiece({ shapes, w, h, palette, lights, size }) {
+  const full = trim(knitShapes(shapes, w, h)).chart, sides = [full.length, full[0]?.length ?? 0];
+  // a train is long and low: it gets a few stitches more, so that it stays 6 high
+  const k = sides[1] ? Math.min(1.2, LIMITS.max / Math.max(...sides), Math.max(size / Math.max(...sides), 6.6 / Math.min(...sides))) : 1;
+  const { chart } = trim(knitShapes(shapes, w, h, k));
+  const used = new Set(chart.join(""));
+  const piece = { chart, palette: Object.fromEntries(Object.entries(palette ?? {}).filter(([c]) => /^[a-z]$/.test(c) && used.has(c))), lamps: [] };
+  if (!chartProblem(piece)) piece.lamps = sewLamps(chart, { ...lights, count: Math.round((lights?.count ?? 12) * Math.min(1, 0.35 + (0.65 * size) / 34)) });
+  return piece;
 }

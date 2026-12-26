@@ -7,6 +7,12 @@ export const FLAME = [78, 61]; // the one candle
 export const BELL = { x: 122, y: 68 };
 /** Nothing may ever hang here: the window with the candle, and the doorbell. */
 export const KEEP_FREE = [{ x: 66, y: 53, w: 25, h: 24 }, { x: 119, y: 64, w: 7, h: 9 }];
+/** These may be decorated, but most of each stays visible, so that the house is still a house. */
+export const LANDMARKS = {
+  roof: knitShapes(["line c 50 52 96 11.5 5", "line c 96 11.5 142 52 5"], W, H),
+  door: knitShapes(["rect c 102 56 17 29"], W, H),
+  moon: knitShapes(["ellipse c 166 18 9 9"], W, H),
+};
 
 const P = {
   a: "#2c5f6b", // wall

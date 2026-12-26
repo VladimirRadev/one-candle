@@ -1,6 +1,6 @@
 // The box in the attic: decorations drawn by hand, in the same shape language the model uses.
 // They hang when the model cannot be reached, or when its own chart was refused twice.
-import { knitShapes, trim, sewLamps } from "../public/chart.js";
+import { knitPiece } from "../public/chart.js";
 
 const R = "#d8232f", G = "#2f9e4f", Y = "#ffd23f", W = "#f7f3e8", K = "#1c1830", P = "#ff7bac", B = "#8a5230", O = "#ff8c2b", S = "#f2c199";
 const ALL = [R, G, Y, "#3aa0ff", P], WARM = ["#ffd45e"], COLD = ["#bfe3ff"];
@@ -39,9 +39,10 @@ const DRAWN = {
   "a goose with a ribbon": ["yard", 30, 34, { w: W, d: "#cfc9ba", o: O, r: R, k: K }, ["ellipse w 18 23 11 7.5", "poly w 26 18 30 13 30 24", "line w 9 22 8 7 4.6", "ellipse w 8 6 4.5 4", "poly o 4 5 0 8 5 9", "rect k 7 4 2 2", "ellipse d 20 23 6 3.6", "rect r 6 13 6 2", "poly r 9 14 14 11 14 18", "line o 15 30 15 34 2", "line o 21 30 21 34 2"], { count: 14, colours: COLD, mode: "steady" }],
 };
 
-/** name -> { name, zone, chart, palette, lamps } */
-export const LIBRARY = Object.fromEntries(Object.entries(DRAWN).map(([name, [zone, w, h, palette, shapes, lights]]) => {
-  const { chart } = trim(knitShapes(shapes, w, h));
-  const used = new Set(chart.join(""));
-  return [name, { name, zone, chart, palette: Object.fromEntries(Object.entries(palette).filter(([c]) => used.has(c))), lamps: sewLamps(chart, lights) }];
-}));
+export const ATTIC = Object.keys(DRAWN);
+
+/** One piece from the attic, size is the longer side in stitches. */
+export function fromAttic(name, size) {
+  const [zone, w, h, palette, shapes, lights] = DRAWN[name];
+  return { name, zone, ...knitPiece({ shapes, w, h, palette, lights, size }) };
+}
