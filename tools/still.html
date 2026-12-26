@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>still</title>
+<style>body{margin:0;background:#050814}canvas{display:block;width:100vw;height:auto}</style><canvas id="c"></canvas>
+<script type="module">
+import { createStage } from "/public/stage.js";
+const q = new URLSearchParams(location.search);
+const things = q.get("f") ? await (await fetch(q.get("f"))).json() : [];
+const st = createStage(document.getElementById("c"), { still: true });
+st.resize(); st.show(things, q.get("lit") !== "0"); st.frame(1.7);
+document.title = "ready";
+</script>
