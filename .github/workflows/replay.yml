@@ -1,0 +1,15 @@
+# The replay: the same page, with the saved record instead of the house. Started by hand after ./save-record.sh and a push.
+name: replay
+on: workflow_dispatch
+permissions: { contents: read, pages: write, id-token: write }
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.page.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - run: test -s public/record.jsonl && node --test test/*.test.js
+      - uses: actions/upload-pages-artifact@v4
+        with: { path: public }
+      - id: page
+        uses: actions/deploy-pages@v4
