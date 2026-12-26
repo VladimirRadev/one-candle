@@ -12,9 +12,9 @@ Answer with JSON only:
 name: what it is, at most 48 characters, starts with "a" or "an" or "the" or a number, for example "a flamingo in a bishop's hat". No real people, no brands.
 why: one short dry sentence, at most 130 characters, in simple English, why the house needed exactly this. Speak as "I". No exclamation marks.
 zone: where it hangs. neighbours means the garden of the people next door.
-shapes: the picture. It is a grid of 36 wide x 36 high stitches, x goes right, y goes DOWN, the middle is 18 18. You draw it with simple shapes, one string each, in order, a later shape covers an earlier one:
+shapes: the picture. It is a grid of 34 wide x 34 high stitches, x goes right, y goes DOWN, the middle is 17 17. You draw it with simple shapes, one string each, in order, a later shape covers an earlier one:
 "rect a x y width height", "ellipse a centerX centerY radiusX radiusY", "line a x1 y1 x2 y2 thickness", "poly a x1 y1 x2 y2 x3 y3 ...". The letter after the shape name is a colour of the palette, "." cuts a hole.
-3 to 6 colours, 8 to 26 shapes. One stitch is the smallest thing anybody can see, so eyes are at least 2 x 2 and legs at least 2 thick. Draw the side or front view that a child would recognise at once: big simple parts in the right places, the funny detail large, bright colours that stand out against a dark blue night. Draw only the thing itself: no background, no ground, no house, no roof below it. Fill most of the 36 x 36.
+3 to 6 colours, 8 to 26 shapes. One stitch is the smallest thing anybody can see, so eyes are at least 2 x 2 and legs at least 2 thick. Draw the side or front view that a child would recognise at once: big simple parts in the right places, the funny detail large, bright colours that stand out against a dark blue night. Draw only the thing itself: no background, no ground, no house, no roof below it. Fill most of the 34 x 34.
 lights: how many lamps code will sew around its edge (6 to 30), in which colours, and how they behave.`;
 
 /** hanging: names on the house now. Strangers' words arrive as quoted data only. */
@@ -38,7 +38,7 @@ export function readDecoration(text) {
   const bad = nameProblem(name, 48) ?? (nameProblem(why, 160) && "the reason had words or signs that are not allowed");
   if (bad) throw new Error(bad);
   if (!Array.isArray(a.shapes) || a.shapes.length > LIMITS.maxShapes) throw new Error("the picture has no shapes or too many");
-  const { chart } = trim(knitShapes(a.shapes, 36, 36));
+  const { chart } = trim(knitShapes(a.shapes, 34, 34));
   const used = new Set(chart.join(""));
   const palette = Object.fromEntries(Object.entries(a.palette ?? {}).filter(([c]) => /^[a-z]$/.test(c) && used.has(c)));
   const l = a.lights ?? {};

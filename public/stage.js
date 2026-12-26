@@ -23,8 +23,12 @@ export function createStage(view, { still = false } = {}) {
   const light = canvas(W * 2, H * 2);
   let s = 0, wool, things = [], candle = false, growing = null;
 
-  const lampsOf = (t) => (t.lamps ?? []).map(([x, y, hex, mode], i) => ({ x: t.x + x + 0.5, y: t.y + y + 0.5, hex, mode, i, n: t.lamps.length, seed: t.n ?? 0 }));
   let lamps = [];
+  // which piece lies on top at every stitch: a lamp below another piece does not shine through it
+  const top = new Array(W * H);
+  const cover = (t) => t.chart.forEach((row, y) => [...row].forEach((c, x) => { if (c !== ".") top[(t.y + y) * W + t.x + x] = t; }));
+  const seen = (l) => top[Math.floor(l.y) * W + Math.floor(l.x)] === l.t;
+  const lampsOf = (t) => (t.lamps ?? []).map(([x, y, hex, mode], i) => ({ x: t.x + x + 0.5, y: t.y + y + 0.5, hex, mode, i, n: t.lamps.length, seed: t.n ?? 0, t }));
 
   function sew(g, t, rows = t.chart.length) {
     // a soft shadow below the piece, as if it was sewn onto the pullover
@@ -81,10 +85,14 @@ export function createStage(view, { still = false } = {}) {
     pour(166, 18, 46, "#8f9cc8", 0.55); // moon
     if (candle) {
       pour(FLAME[0] + 0.5, FLAME[1] + 2, 15, "#ffb14a", flicker);
-      pour(FLAME[0] + 0.5, FLAME[1] + 4, 30, "#ff9a3c", 0.55 * flicker);
+      pour(FLAME[0] + 0.5, FLAME[1] + 4, 34, "#ff9a3c", 0.75 * flicker);
       pour(FLAME[0] + 0.5, 92, 24, "#ff9a3c", 0.35 * flicker); // on the snow in front of the window
     }
-    for (const l of lamps) pour(l.x, l.y, 9, l.hex, 0.62 * glow(l, time));
+    for (const t of things) { // a little light of its own, so that a face stays readable in the crowd
+      const w = t.chart[0].length, h = t.chart.length;
+      pour(t.x + w / 2, t.y + h / 2, Math.max(w, h) * 0.75, "#ffe9cf", 0.3);
+    }
+    for (const l of lamps) pour(l.x, l.y, 9, l.hex, 0.6 * glow(l, time));
     L.globalAlpha = 1;
     // 2. wool in that light
     g.globalCompositeOperation = "source-over";
@@ -135,7 +143,9 @@ export function createStage(view, { still = false } = {}) {
       things = [...list];
       candle = lit;
       growing = null;
-      lamps = things.flatMap(lampsOf);
+      top.fill(null);
+      things.forEach(cover);
+      lamps = things.flatMap(lampsOf).filter(seen);
       if (s) redraw();
     },
     /** Knits one more piece, row by row from below, then its lamps go on. */
@@ -147,7 +157,8 @@ export function createStage(view, { still = false } = {}) {
         growing = null;
         g.drawImage(wool, 0, 0);
         things.push(t);
-        lamps.push(...lampsOf(t));
+        cover(t);
+        lamps = [...lamps, ...lampsOf(t)].filter(seen);
       };
     },
   };
