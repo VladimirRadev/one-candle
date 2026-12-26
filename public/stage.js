@@ -45,8 +45,9 @@ export function createStage(view, { still = false } = {}) {
 
   function resize() {
     const next = Math.max(3, Math.round(view.clientWidth * Math.min(devicePixelRatio || 1, 3) / W) || 10);
-    if (next === s) return;
-    s = Math.min(next, 20);
+    const before = s;
+    s = Math.min(next, view.clientWidth < 1000 ? 10 : 15); // sharp enough, and a phone stays cool
+    if (s === before) return;
     view.width = W * s;
     view.height = H * s;
     [wool, bare] = [canvas(W * s, H * s), canvas(W * s, H * s)];

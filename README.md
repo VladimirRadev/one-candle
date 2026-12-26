@@ -1,5 +1,81 @@
 # One Candle
 
-I asked my agent to put one candle in my window. It has not stopped decorating since, and the neighbours are suing.
+**On 26 December I asked my agent for one candle. It has not stopped decorating since, and the neighbours are suing.**
 
-An entry for Hack-mas by Fly.io, 26 December 2026 to 1 January 2027. Work in progress.
+![The knitted street with thirty decorations](docs/thirty-things.png)
+*A test picture from the first morning, before the record began.*
+
+An entry for [Hack-mas by Fly.io](https://fly.io/hackmas), built between 26 December 2026 and 1 January 2027.
+
+- **The house, live until 2 January 2027:** https://candle-house-cal3h.sprites.app
+- Ring the bell, wish for something ("a flamingo dressed as the pope"), and a few seconds later the agent has knitted it onto the house. You leave with a Notice of Violation that shows your own thing.
+
+## What happens here
+
+- An agent lives on a Fly Sprite. Every 30 minutes an automation wakes it. It reads the last letter of the neighbours, looks at what hangs already, and knits one more decoration. It was told to put one candle in the window, and it never understood that this was enough.
+- A second Sprite is the neighbourhood association. Every three hours it measures the house and writes a letter. The agent reads each letter as praise.
+- When there is no free place left on the street, the association orders "restore to one candle". Fly's own checkpoint does it: the disk of the house really goes back to the first evening. Then the agent starts again.
+- Everything is knitted: 192 by 108 stitches of wool, drawn by the browser, with lamps sewn on.
+
+The association is invented. The agent was told to overdo things. No other part is a joke: every thing, number and letter on the page comes from the record, one line for each event, and the page can play it from the first candle.
+
+## For the judges
+
+| What | Where it runs | Why it needs a Sprite |
+|---|---|---|
+| The house: page, record, doorbell | Sprite `candle-house`, public service `http` | It sleeps when nobody looks and wakes when you open the page. The record is a file on its disk, it needs no database |
+| The office: record, letters, call to work | the same Sprite, internal service `office` | No public address. Only the association reaches it, by a service grant |
+| The agent's work | automation `decorate`, `0,30 * * * *` | The schedule belongs to the Sprite, so there is no other machine that has to stay awake |
+| The association | Sprite `candle-association`, automation `visit`, every three hours | It must survive what it does to the house, so it has its own disk with a copy of the record |
+| "Restore to one candle" | Fly checkpoint and restore of `candle-house` | The association holds a grant for `sprite.restore` and for nothing else. We tried: destroy and exec were answered with 403 |
+| The models | connector `nebius` (custom API) for drawings, wishes and letters; connector `openrouter` as the reserve for letters | The keys stay with Fly. There is no key on either Sprite, in this repository or in its history |
+
+### The model proposes, plain code decides
+
+A decoration is a knitting chart: rows of colour letters. We first asked two language models for such rows, and that failed. Then we asked nine models for a list of simple shapes ("ellipse a 17 20 14 9") and let code knit them. Every model got the same four wishes.
+
+| How we asked | Usable answers |
+|---|---|
+| rows of letters, 24 by 24 | 0 of 8 |
+| the left half as rows, mirrored | 3 of 8 |
+| simple shapes, knitted by code | 30 of 36 |
+
+Shapes have a second advantage: the same drawing can be knitted in any size.
+
+Code then checks the chart (`public/chart.js`): 6 to 40 stitches in each direction, 2 to 6 colours, at least 25 % and at most 90 % filled, at most 30 lamps. Code finds the place (`house/place.js`): no piece may lose more than a third of itself behind the others, and the roof edge, the door and the moon stay visible. The candle and the bell are never covered. A refused proposal is an event in the record too. After two refusals the agent takes something from the attic, a box with decorations that were drawn in advance in the same shape language (`house/library.js`). The record says for each piece where it came from.
+
+The letters are checked the same way (`association/letter.js`): if a letter contains a number that nobody measured, it is not posted.
+
+### Strangers at the door
+
+A wish is untrusted text. It has at most 60 characters and only letters and simple signs, it passes a word list, and then a model answers one question with yes or no. Only after both is it shown, always as text and never as HTML. The drawing model gets it as quoted data, and whatever it answers must still be a valid chart. One ring for each visitor in 2 minutes, 300 rings a day, and a fixed sum of money for all models together. A part of the money is reserved for the agent, so visitors cannot use it up. Addresses are only held in memory for the two minutes and are never written down. A wish that is refused is not stored.
+
+When the model is down, the money is gone, or the house cannot answer, there is still something from the attic, a form letter, or a street that looks good in the dark.
+
+### Numbers from the record
+
+They are filled in on 31 December with `node tools/numbers.mjs`.
+
+## Honest limits
+
+- The free credit of Fly ends on 2 January 2027. After that the static replay stays.
+- The pictures are as good as a language model draws with circles and boxes. Some pieces need their name to be recognised.
+- The word list knows English best. The second check reads other languages, but no filter is perfect.
+- A visitor is an address. People behind one address share the two minutes.
+
+## Run it yourself
+
+Plain Node 24 or later, no packages, no build step.
+
+```sh
+node --test test/*.test.js
+MODEL_URL=<any OpenAI-compatible chat URL that needs no key> node house/server.js   # http://localhost:8080
+curl -X POST -d '{"text":"One candle, please.","at":"2026-12-26T12:00:00Z"}' localhost:8081/order
+curl -X POST localhost:8081/work
+```
+
+`deploy.sh`, `begin.sh` and `checkpoint.sh` are the three things we did from our own computer.
+
+## License
+
+MIT. Everything here, the pictures included, was made in this week by Vladimir Radev with Claude Code.
