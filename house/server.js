@@ -58,7 +58,7 @@ async function office(req, res) {
     if (at === "GET /record") return send(req, res, 200, TYPES[".jsonl"], lines(record.events));
     if (at === "POST /work") return json(req, res, 200, await house.work());
     const body = JSON.parse((await read(req, 20e6)) || "{}");
-    if (at === "POST /order") return json(req, res, 200, house.order(body.text, body.at));
+    if (at === "POST /order") return json(req, res, 200, house.order(body.text, body.at, body.via));
     if (at === "POST /letter") return json(req, res, 200, house.letter(body));
     if (at === "POST /checkpoint") return json(req, res, 200, { done: house.checkpoint(String(body.id)) });
     if (at === "POST /restored") return json(req, res, 200, house.restored(parse(body.record), body.at));

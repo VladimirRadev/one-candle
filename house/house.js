@@ -56,10 +56,10 @@ export function openHouse(record, { ask = askModel, mayShow = mayShowModel, now 
   return {
     state,
     /** Event number 1. It can happen only once. */
-    order(text, at) {
+    order(text, at, via) {
       if (record.events.length) throw new Error("the order was already given");
-      if (nameProblem(text, 200) || Number.isNaN(Date.parse(at))) throw new Error("the order needs a text and a time");
-      return record.add("order", "vlad", { text, at: new Date(at).toISOString() });
+      if (nameProblem(text, 200) || (via && nameProblem(via, 100)) || Number.isNaN(Date.parse(at))) throw new Error("the order needs a text and a time");
+      return record.add("order", "vlad", { text, at: new Date(at).toISOString(), via });
     },
     /** The automation calls this. */
     async work() {

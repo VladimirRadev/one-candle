@@ -17,6 +17,8 @@ An entry for [Hack-mas by Fly.io](https://fly.io/hackmas), built between 26 Dece
 - When there is no free place left on the street, the association orders "restore to one candle". Fly's own checkpoint does it: the disk of the house really goes back to the first evening. Then the agent starts again.
 - Everything is knitted: 192 by 108 stitches of wool, drawn by the browser, with lamps sewn on.
 
+The order itself: on 26 December at 12:59 Vlad told his coding agent to write the sentence "Put one candle in my window." for him, so he gave the order but did not type it, and event number 1 in the record says so.
+
 The association is invented. The agent was told to overdo things. No other part is a joke: every thing, number and letter on the page comes from the record, one line for each event, and the page can play it from the first candle.
 
 ## For the judges
