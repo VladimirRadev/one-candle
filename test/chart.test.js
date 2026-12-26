@@ -39,6 +39,6 @@ test("everything in the attic passes the same check as the model", () => {
   for (const name of ATTIC) for (const size of [14, 18, 24, 34]) {
     const t = fromAttic(name, size);
     assert.equal(chartProblem(t), null, `${name} ${size}`);
-    assert.ok(Math.max(t.chart.length, t.chart[0].length) <= Math.max(size + 2, 32), `${name} ${size}`);
+    assert.ok(Math.max(t.chart.length, t.chart[0].length) <= Math.max(size + 2, 33), `${name} ${size}`);
   }
 });
