@@ -151,7 +151,7 @@ function look(e) { // on a phone the street moves so that the piece is in the mi
   v.scrollTo({ left: ((e.x + e.chart[0].length / 2) / W) * $("scene").clientWidth - v.clientWidth / 2, behavior: calm ? "auto" : "smooth" });
 }
 function tagFor(e) {
-  Object.assign($("tag").style, { left: `${((e.x + e.chart[0].length / 2) / W) * 100}%`, top: `${((e.y + e.chart.length) / H) * 100}%` });
+  Object.assign($("tag").style, { left: `${Math.max(10, Math.min(90, ((e.x + e.chart[0].length / 2) / W) * 100))}%`, top: `${((e.y + e.chart.length) / H) * 100}%` });
   $("tag").textContent = `${e.name}, for you`;
   $("tag").hidden = false;
 }
@@ -198,7 +198,7 @@ paintLoop();
 try {
   await refresh();
   if (!live) { $("ring").innerHTML = ""; $("ring").append(Object.assign(document.createElement("p"), { textContent: "This page plays the record. The live house with the doorbell ran on Fly.io from 26 December 2026 to 2 January 2027." })); $("bell").hidden = true; }
-  if (!replay(events).lit) $("sentence").textContent = "This is a knitted street. In one window there will be one candle. That is the whole plan.";
+  if (!replay(events).lit) show(0), $("sentence").textContent = "This is a knitted street. In one window there will be one candle. That is the whole plan.";
   else if (calm || sessionStorage.seen) show(events.length);
   else { sessionStorage.seen = 1; firstTenSeconds(); }
   if (live) waitForTheHour();

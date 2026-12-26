@@ -1,6 +1,6 @@
 // Two doors. 8080 is the street, open to the world. 8081 is the office: only this Sprite and the association reach it.
 import { createServer } from "node:http";
-import { readFileSync, existsSync, writeFileSync } from "node:fs";
+import { readFileSync, existsSync, unlinkSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { extname, join } from "node:path";
 import { openRecord } from "./record.js";
@@ -72,7 +72,8 @@ createServer(guard(office)).listen(process.env.OFFICE ?? 8081, "0.0.0.0");
 
 // A Sprite that sleeps does not tick. A gap between two ticks is the time it slept.
 const ALIVE = join(DATA, "alive");
-let last = existsSync(ALIVE) ? Number(readFileSync(ALIVE, "utf8")) : Date.now();
+let last = Date.now();
+if (existsSync(ALIVE)) { last = Number(readFileSync(ALIVE, "utf8")); unlinkSync(ALIVE); } // so it is never part of a checkpoint
 const tick = () => { const now = Date.now(), gap = (now - last) / 1000; last = now; if (gap > 25) house.wake(gap); };
 tick();
 setInterval(tick, 5000);
