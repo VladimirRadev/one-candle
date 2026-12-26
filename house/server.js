@@ -11,7 +11,8 @@ const DATA = process.env.DATA ?? new URL("../data", import.meta.url).pathname, P
 const record = openRecord(join(DATA, "record.jsonl")), house = openHouse(record);
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml", ".jsonl": "application/x-ndjson; charset=utf-8", ".json": "application/json; charset=utf-8" };
-const SAFE = { "content-security-policy": "default-src 'self'; img-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
+const SAFE = { "x-robots-tag": "noindex", // until the release on 1 January
+  "content-security-policy": "default-src 'self'; img-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
 
 function send(req, res, status, type, body, more = {}) {
   const zip = body.length > 900 && type !== TYPES[".png"] && /gzip/.test(req.headers["accept-encoding"] ?? "");
@@ -32,33 +33,34 @@ function read(req, max) {
 const lines = (events) => events.map((e) => JSON.stringify(e) + "\n").join("");
 
 async function street(req, res) {
-  const url = new URL(req.url, "http://street");
-  if (req.method === "GET" && url.pathname === "/record.jsonl") {
-    const after = Number(url.searchParams.get("after")) || 0;
+  const [path, query] = req.url.split("?");
+  if (req.method === "GET" && path === "/record.jsonl") {
+    const after = Number(new URLSearchParams(query).get("after")) || 0;
     return send(req, res, 200, TYPES[".jsonl"], lines(record.events.filter((e) => e.n > after)), { "x-house": "live" });
   }
-  if (req.method === "POST" && url.pathname === "/ring") {
+  if (req.method === "POST" && path === "/ring") {
     const { origin, host } = req.headers;
-    if (origin && new URL(origin).host !== host) return json(req, res, 403, { no: "Please ring at the door." });
+    if (origin && !origin.endsWith("//" + host)) return json(req, res, 403, { no: "Please ring at the door." });
     let wish;
     try { wish = JSON.parse(await read(req, 600)).wish; } catch (e) { return json(req, res, e.status ?? 400, { no: "The agent could not read that." }); }
     const who = req.headers["fly-client-ip"] ?? req.socket.remoteAddress; // Fly writes this header, a visitor cannot
     return json(req, res, 200, await house.ring(wish, who));
   }
   if (req.method !== "GET" && req.method !== "HEAD") return json(req, res, 405, { no: "no" });
-  const name = url.pathname === "/" ? "/index.html" : url.pathname;
+  const name = path === "/" ? "/index.html" : path;
   if (!/^\/[a-z0-9-]+\.[a-z0-9]+$/.test(name) || !TYPES[extname(name)] || !existsSync(PUBLIC + name)) return send(req, res, 404, TYPES[".html"], "<!doctype html><title>Nothing here</title><p>There is nothing here. <a href=\"/\">Back to the street</a>");
   send(req, res, 200, TYPES[extname(name)], readFileSync(PUBLIC + name));
 }
 
 async function office(req, res) {
-  const at = `${req.method} ${new URL(req.url, "http://office").pathname}`;
+  const at = `${req.method} ${req.url}`;
   try {
     if (at === "GET /record") return send(req, res, 200, TYPES[".jsonl"], lines(record.events));
-    if (at === "POST /hour") return json(req, res, 200, await house.hour());
+    if (at === "POST /work") return json(req, res, 200, await house.work());
     const body = JSON.parse((await read(req, 20e6)) || "{}");
     if (at === "POST /order") return json(req, res, 200, house.order(body.text, body.at));
     if (at === "POST /letter") return json(req, res, 200, house.letter(body));
+    if (at === "POST /checkpoint") return json(req, res, 200, { done: house.checkpoint(String(body.id)) });
     if (at === "POST /restored") return json(req, res, 200, house.restored(parse(body.record), body.at));
     json(req, res, 404, { error: "no such desk" });
   } catch (e) { json(req, res, 400, { error: e.message }); }

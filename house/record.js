@@ -14,12 +14,21 @@ export function openRecord(file) {
       events.push(e);
       return e;
     },
+    /** Runs f, which must not be async, while the file holds only event number 1. */
+    withOnlyTheOrder(f) {
+      if (!events.length) throw new Error("there is no order yet");
+      const all = events.map((e) => JSON.stringify(e) + "\n");
+      writeFileSync("/dev/shm/record.jsonl", all.join("")); // in memory, so it is not part of the checkpoint
+      writeFileSync(file, all[0]);
+      try { return f(); } finally { writeFileSync(file, all.join("")); }
+    },
     /** After Fly's restore the disk only knows the first candle. The association brings its copy of the file back,
      *  writes the restore below it, and what happened here in the meantime follows after that. */
     giveBack(copy, more) {
-      const end = copy.at(-1)?.at, meanwhile = events.filter((e) => e.at > end);
-      const known = events.slice(0, events.length - meanwhile.length);
-      if (!copy.length || copy.some((e, i) => e.n !== i + 1) || known.some((e, i) => JSON.stringify(e) !== JSON.stringify(copy[i]))) throw new Error("this copy does not continue our record");
+      let same = 0; // the part both files share, everything after it happened here in the meantime
+      while (same < events.length && JSON.stringify(events[same]) === JSON.stringify(copy[same])) same++;
+      if (!copy.length || copy.some((e, i) => e.n !== i + 1) || (events.length && !same)) throw new Error("this copy does not continue our record");
+      const meanwhile = events.slice(same);
       const all = [...copy, more, ...meanwhile].map((e, i) => ({ ...e, n: i + 1 }));
       writeFileSync(file + ".new", all.map((e) => JSON.stringify(e) + "\n").join(""));
       renameSync(file + ".new", file);

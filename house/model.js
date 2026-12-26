@@ -20,7 +20,7 @@ async function call(messages, { model = "zai-org/GLM-5.4", effort, maxTokens = 3
     body: JSON.stringify({ model, messages, max_tokens: maxTokens, temperature, ...(effort && { reasoning_effort: effort }) }),
   });
   if (!r.ok) throw new Error(`the model answered with status ${r.status}`);
-  const b = await r.json(), [i, o] = PRICE[model];
+  const b = await r.json(), [i, o] = PRICE[model] ?? [0, 0]; // OpenRouter's free models have no price
   const cost = +(((b.usage?.prompt_tokens ?? 0) * i + (b.usage?.completion_tokens ?? 0) * o) / 1e6).toFixed(6);
   const text = b.choices?.[0]?.message?.content;
   if (!text) throw Object.assign(new Error("the model gave no answer"), { cost });

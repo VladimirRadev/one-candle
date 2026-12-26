@@ -5,8 +5,9 @@ import { ATTIC, fromAttic } from "./library.js";
 import { place, pickSize } from "./place.js";
 import { wishProblem, nameProblem } from "./words.js";
 import { replay } from "../public/record.js";
+import { execFileSync } from "node:child_process";
 
-export const MONEY = { spentBefore: 0.78, all: 3, keepForAgent: 0.7 }; // dollars; 0.78 went into choosing the model
+export const MONEY = { spentBefore: 0.8, all: 3, keepForAgent: 0.7 }; // dollars; 0.80 went into choosing the model
 export const LIMIT = { ringSeconds: 120, ringsPerDay: 300, letter: 1400 };
 
 export function openHouse(record, { ask = askModel, mayShow = mayShowModel, now = Date.now, random = Math.random } = {}) {
@@ -61,7 +62,7 @@ export function openHouse(record, { ask = askModel, mayShow = mayShowModel, now 
       return record.add("order", "vlad", { text, at: new Date(at).toISOString() });
     },
     /** The automation calls this. */
-    async hour() {
+    async work() {
       const s = state();
       if (!s.lit) return { nothing: "nobody has asked for a candle yet" };
       if (!s.full && !place((size) => fromAttic("a brass bell", size), { zone: "sky", size: 14, things: s.things })) return record.add("refused", "agent", FULL);
@@ -100,11 +101,13 @@ export function openHouse(record, { ask = askModel, mayShow = mayShowModel, now 
       return { piece, ...(piece.from === "attic" && { note: "The agent could not knit that, so it took something from the attic for you." }) };
     },
     /** A letter of the association. */
-    letter({ title, body, measured, orders, model }) {
+    letter({ title, body, measured, orders, model, cost }) {
       const number = state().letters.length + 1;
       if (nameProblem(title, 80) || typeof body !== "string" || body.length > LIMIT.letter || /[<>{}]/.test(body)) throw new Error("this letter has no proper form");
-      return record.add("letter", "association", { number, title, body, measured, orders, model });
+      return record.add("letter", "association", { number, title, body, measured, orders, model, cost });
     },
+    /** Fly keeps a picture of this disk on which only the first candle hangs. The whole record waits in memory meanwhile. */
+    checkpoint: (id) => record.withOnlyTheOrder(() => execFileSync("sprite-env", ["checkpoint", "create", id], { timeout: 120e3, encoding: "utf8" })),
     restored: (copy, at) => record.giveBack(copy, { n: 0, at, kind: "restore", by: "association", removed: replay(copy).things.length }),
     wake: (slept) => state().lit && record.add("wake", "house", { slept: Math.round(slept) }),
   };

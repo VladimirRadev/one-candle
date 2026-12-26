@@ -21,23 +21,23 @@ const order = (h) => h.order("Put one candle in my window.", "2026-12-26T09:30:0
 
 test("nothing happens before the order, and the order comes once", async () => {
   const { house, record } = setup();
-  assert.ok((await house.hour()).nothing);
+  assert.ok((await house.work()).nothing);
   assert.ok((await house.ring("a duck", "x")).no);
   assert.equal(record.events.length, 0);
   order(house);
   assert.throws(() => order(house));
 });
-test("every hour one piece, and the file holds the same as the memory", async () => {
+test("every turn one piece, and the file holds the same as the memory", async () => {
   const { house, record, file } = setup();
   order(house);
-  assert.equal((await house.hour()).kind, "hang");
+  assert.equal((await house.work()).kind, "hang");
   assert.equal(record.events[1].by, "agent");
   assert.deepEqual(parse(readFileSync(file, "utf8")), JSON.parse(JSON.stringify(record.events)));
 });
 test("a refused chart is an event, the second try knows the reason, the attic helps at the end", async () => {
   const { house, record, asked } = setup({ answers: ["no json at all", "{}"] });
   order(house);
-  const e = await house.hour();
+  const e = await house.work();
   assert.deepEqual(record.events.map((x) => x.kind), ["order", "refused", "refused", "hang"]);
   assert.equal(e.from, "attic");
   assert.match(asked[1][1].content, /refused by the knitting check: the answer was not/);
@@ -45,7 +45,7 @@ test("a refused chart is an event, the second try knows the reason, the attic he
 test("a lost model still leaves a decoration", async () => {
   const { house } = setup({ answers: [new Error("timeout")] });
   order(house);
-  assert.equal((await house.hour()).from, "attic");
+  assert.equal((await house.work()).from, "attic");
 });
 test("a wish hangs, and the same visitor waits two minutes", async () => {
   const { house, clock, asked } = setup();
@@ -84,7 +84,7 @@ test("after a restore the copy of the association continues the record, and noth
   const { house, record } = setup();
   order(house);
   const one = structuredClone(record.events);
-  await house.hour();
+  await house.work();
   const copy = structuredClone(record.events), at = new Date().toISOString();
   await new Promise((r) => setTimeout(r, 5));
   const again = setup();
