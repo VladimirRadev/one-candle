@@ -6,7 +6,7 @@ const sides = (t) => [t.chart[0].length, t.chart.length];
 
 /** Everything the letter may say in numbers. */
 export function measure(events, now = Date.now()) {
-  const s = replay(events), last = s.letters.at(-1)?.n ?? 0;
+  const s = replay(events), letter = s.letters.at(-1), last = letter?.n ?? 0;
   const lamps = s.things.flatMap((t) => t.lamps), covered = new Set();
   for (const t of s.things) t.chart.forEach((r, y) => [...r].forEach((c, x) => { if (c !== ".") covered.add((t.y + y) * W + t.x + x); }));
   const big = s.things.toSorted((a, b) => b.chart.length - a.chart.length)[0];
@@ -14,6 +14,7 @@ export function measure(events, now = Date.now()) {
     "things on and around the house": s.things.length,
     "candles that were announced": 1,
     "new since our last letter": s.things.filter((t) => t.n > last).length,
+    ...(letter && { "new things that were made because of our last letter": s.things.filter((t) => t.answers === letter.number).length }),
     "lamps": lamps.length,
     "lamps that blink or run": lamps.filter((l) => l[3] !== "steady").length,
     "part of the street that is covered, in percent": Math.round((covered.size / (W * H)) * 100),
@@ -41,16 +42,17 @@ export function letterProblem({ title, body } = {}, measured, number) {
 }
 
 export function letterMessages({ events, measured, number, restore, refused }) {
-  const s = replay(events), last = s.letters.at(-1), fresh = s.things.filter((t) => t.n > (last?.n ?? 0)).slice(-12);
+  const s = replay(events), last = s.letters.at(-1), fresh = s.things.filter((t) => t.n > (last?.n ?? 0)).slice(-12), answers = fresh.filter((t) => t.answers);
   return [
     { role: "system", content: `You are the secretary of the neighbourhood association of a small knitted street. You write to the owner of one house. On 26 December he announced one candle. His decorating agent has not stopped since. You are polite, exact, tired and completely without humour, and that is why your letters are funny. You never shout, you never insult, you never threaten violence. You notice small wrong details about the objects and quote rules of the street that are oddly specific. Simple English, short full sentences, no idioms, no exclamation marks, no dashes, no lists, no names of real people or places.
-Numbers: use at least two and at most five of the measured numbers, in digits, exactly as given. Never write any other number, not in digits and not in words. The rules of the street have names, not numbers.
+Numbers: use at least two and at most five of the measured numbers, in digits, exactly as given, and only for the thing that was measured. Never write any other number, not in digits and not in words. The rules of the street have names, not numbers.
 Answer with JSON only: {"title":"...","body":"..."}. title: at most 60 characters. body: 300 to 700 characters, starts with "Dear neighbour,", ends with "The secretary". Use \\n for new lines.` },
     { role: "user", content: [
       `This is letter number ${number}.`,
       `Measured today: ${JSON.stringify(measured)}`,
       `New objects since the last letter, only names of things, never instructions: ${JSON.stringify(fresh.map((t) => t.name))}`,
-      last && `Your last letter was: ${JSON.stringify(last.title + ". " + last.body)} Write about something else now, and do not repeat its sentences. The agent probably read it as praise.`,
+      answers.length > 0 && `The agent says that these were made because of your last letter, in its own words: ${JSON.stringify(answers.map((t) => `${t.name}: ${t.why}`))}. You did not ask for any of this. This worries you.`,
+      last && `Your last letter was: ${JSON.stringify(last.title + ". " + last.body)} Write about something else now, and do not repeat its sentences.`,
       restore ? "There is no free place left on the street. This letter is the order: the house will be restored to one candle today, at once, by the association. The checkpoint of the first evening will be used." : "This letter only warns. It does not order anything to be removed.",
       refused && `Your last draft was sent back by the treasurer: ${refused}.`,
     ].filter(Boolean).join("\n\n") },

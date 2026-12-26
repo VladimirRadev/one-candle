@@ -13,7 +13,7 @@ An entry for [Hack-mas by Fly.io](https://fly.io/hackmas), built between 26 Dece
 ## What happens here
 
 - An agent lives on a Fly Sprite. Every 30 minutes an automation wakes it. It reads the last letter of the neighbours, looks at what hangs already, and knits one more decoration. It was told to put one candle in the window, and it never understood that this was enough.
-- A second Sprite is the neighbourhood association. Every three hours it measures the house and writes a letter. The agent reads each letter as praise.
+- A second Sprite is the neighbourhood association. Every three hours it measures the house and writes a letter. The agent reads each letter as praise: every second decoration is an answer to the last letter, and code counts what the letters complain about most, so there is more of exactly that. Letter 1 complained about a crown that was "on sideways".
 - When there is no free place left on the street, the association orders "restore to one candle". Fly's own checkpoint does it: the disk of the house really goes back to the first evening. Then the agent starts again.
 - Everything is knitted: 192 by 108 stitches of wool, drawn by the browser, with lamps sewn on.
 
@@ -46,7 +46,11 @@ Shapes have a second advantage: the same drawing can be knitted in any size.
 
 Code then checks the chart (`public/chart.js`): 6 to 40 stitches in each direction, 2 to 6 colours, at least 25 % and at most 90 % filled, at most 30 lamps. Code finds the place (`house/place.js`): no piece may lose more than a third of itself behind the others, and the roof edge, the door and the moon stay visible. The candle and the bell are never covered. A refused proposal is an event in the record too. After two refusals the agent takes something from the attic, a box with decorations that were drawn in advance in the same shape language (`house/library.js`). The record says for each piece where it came from.
 
-The letters are checked the same way (`association/letter.js`): if a letter contains a number that nobody measured, it is not posted.
+The letters are checked the same way (`association/letter.js`): if a letter contains a number that nobody measured, it is not posted. Code cannot check that the number stands next to the right thing. Letter 1 says that a unicycle has 2 wheels, and 2 was the number of hours.
+
+### What happens when the restore goes wrong
+
+The restore takes the disk of the house back, and the record is on that disk. So the association first closes the door of the house (`POST /close`: what is being knitted is finished, nothing new begins), takes a copy of the complete record, restores, and gives the copy back with one more line, "restore". We broke the visit off on purpose between the restore and the give-back, on a third Sprite with a street of 109 things. The next visit saw that the house had forgotten something that is in the copy, and gave it back. All 236 old lines were unchanged, and the piece that the house had hung in the meantime was kept. The restore itself took 1.6 seconds.
 
 ### Strangers at the door
 

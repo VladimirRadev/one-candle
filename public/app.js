@@ -50,7 +50,7 @@ function words(s) {
 function tell(e) {
   switch (e.kind) {
     case "order": return `Vlad to his agent: “${e.text}”${e.via ? ` (${e.via})` : ""}`;
-    case "hang": return e.by === "visitor" ? `Somebody rang the bell${e.wish ? ` and wished for “${e.wish}”` : ""}. The agent hung ${e.name}.` : `The agent hung ${e.name}.${e.why ? ` “${e.why}”` : ""}`;
+    case "hang": return e.by === "visitor" ? `Somebody rang the bell${e.wish ? ` and wished for “${e.wish}”` : ""}. The agent hung ${e.name}.` : `${e.answers ? `The agent answered letter ${e.answers} with` : "The agent hung"} ${e.name}.${e.why ? ` “${e.why}”` : ""}`;
     case "refused": return `The check refused a chart: ${e.reason}.`;
     case "ring": return e.shown ? `The bell rang: “${e.wish}”.` : "The bell rang. The wish did not pass the check.";
     case "letter": return `Letter number ${e.number} from the neighbours: ${e.title}.`;

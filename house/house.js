@@ -1,17 +1,18 @@
 // Everything that can happen to the house. The server only translates HTTP to these calls.
 import { ask as askModel, mayShow as mayShowModel } from "./model.js";
-import { decorationMessages, readDecoration } from "./agent.js";
+import { decorationMessages, readDecoration, complaints, KINDS } from "./agent.js";
 import { ATTIC, fromAttic } from "./library.js";
 import { place, pickSize } from "./place.js";
 import { wishProblem, nameProblem } from "./words.js";
 import { replay } from "../public/record.js";
 import { execFileSync } from "node:child_process";
 
-export const MONEY = { spentBefore: 0.8, all: 3, keepForAgent: 0.7 }; // dollars; 0.80 went into choosing the model
+export const MONEY = { spentBefore: 0.92, all: 3, keepForAgent: 0.7 }; // dollars; 0.92 went into choosing the model and into tests
 export const LIMIT = { ringSeconds: 120, ringsPerDay: 300, letter: 1400 };
 
 export function openHouse(record, { ask = askModel, mayShow = mayShowModel, now = Date.now, random = Math.random } = {}) {
   const visitors = new Map(); // address -> time of the last ring, only in memory
+  let closed = 0, open = 0; // closed: until when; open: how many pieces are being made
   let busy = Promise.resolve();
   const oneByOne = (f) => (busy = busy.then(f, f)); // two pieces never look for a place at the same time
   const state = () => replay(record.events);
@@ -36,12 +37,16 @@ export function openHouse(record, { ask = askModel, mayShow = mayShowModel, now 
 
   /** Two tries for the model, then the box in the attic. Every refused chart is an event. */
   async function decorate({ by, wish, model = "zai-org/GLM-5.4", effort }) {
-    const s = state(), letter = s.letters.at(-1), more = { by, ...(wish && { wish }) };
+    const s = state(), letter = s.letters.at(-1), agents = record.events.filter((e) => e.kind === "hang" && e.by === "agent");
+    // every second piece answers the last letter, the others go through the kinds
+    const answers = !wish && letter && agents.filter((e) => e.n > letter.n).length % 2 === 0 ? letter.number : undefined;
+    const kind = wish || answers ? undefined : KINDS[agents.length % KINDS.length];
+    const more = { by, wish, answers }, complained = answers && complaints(agents.map((e) => e.name), s.letters);
     let refused;
     for (let i = 0; i < 2 && left() > 0.02; i++) {
       let a;
       try {
-        a = await ask(decorationMessages({ wish, letter: letter && `${letter.title}. ${letter.body}`, hanging: s.things.map((t) => t.name), refused }), { model, effort, maxTokens: 6000, seconds: wish ? 40 : 110 });
+        a = await ask(decorationMessages({ wish, letter: letter && `${letter.title}. ${letter.body}`, complained, kind, hanging: s.things.map((t) => t.name), refused }), { model, effort, maxTokens: 6000, seconds: wish ? 40 : 110 });
         const zone = !wish && random() < 0.15 ? "neighbours" : readDecoration(a.text, 18).zone;
         const done = await oneByOne(() => hang(zone, (size) => readDecoration(a.text, size), { ...more, from: "model", model, ms: a.ms, cost: a.cost }, !!wish));
         return done ?? record.add("refused", by, { ...FULL, cost: a.cost });
@@ -53,6 +58,12 @@ export function openHouse(record, { ask = askModel, mayShow = mayShowModel, now 
     return (await oneByOne(() => hangFromAttic(more, !!wish))) ?? record.add("refused", by, FULL);
   }
 
+  async function atWork(f) {
+    if (now() < closed) return { no: "The association is taking everything down at this moment. Ring again in a minute.", nothing: "closed" };
+    open++;
+    try { return await f(); } finally { open--; }
+  }
+
   return {
     state,
     /** Event number 1. It can happen only once. */
@@ -62,7 +73,7 @@ export function openHouse(record, { ask = askModel, mayShow = mayShowModel, now 
       return record.add("order", "vlad", { text, at: new Date(at).toISOString(), via });
     },
     /** The automation calls this. */
-    async work() {
+    work: () => atWork(async () => {
       const s = state();
       if (!s.lit) return { nothing: "nobody has asked for a candle yet" };
       if (!s.full && !place((size) => fromAttic("a brass bell", size), { zone: "sky", size: 14, things: s.things })) return record.add("refused", "agent", FULL);
@@ -70,9 +81,9 @@ export function openHouse(record, { ask = askModel, mayShow = mayShowModel, now 
       // the full hour goes to the model that draws better, the half hour to the one that is faster
       const careful = new Date(now()).getUTCMinutes() < 30;
       return decorate({ by: "agent", ...(careful ? { model: "thinkingmachines/Inkling-2-Small" } : { effort: "low" }) });
-    },
+    }),
     /** A visitor. who is only used to count, it is never written down. */
-    async ring(wish, who) {
+    ring: (wish, who) => atWork(async () => {
       const s = state(), t = now();
       if (!s.lit) return { no: "The house is still dark. Nobody has asked for a candle yet." };
       const last = visitors.get(who) ?? 0, wait = Math.ceil(LIMIT.ringSeconds - (t - last) / 1000);
@@ -99,6 +110,11 @@ export function openHouse(record, { ask = askModel, mayShow = mayShowModel, now 
       record.add("ring", "visitor", { shown: true, wish, cost: check.cost });
       const piece = await decorate({ by: "visitor", wish, effort: "low" });
       return { piece, ...(piece.from === "attic" && { note: "The agent could not knit that, so it took something from the attic for you." }) };
+    }),
+    /** The association is at the door. Nothing new begins, what is being made is finished, then the record is complete. */
+    async close() {
+      closed = now() + 180e3; // the restore starts this program again, and if it fails the door opens by itself
+      while (open) await new Promise((r) => setTimeout(r, 200));
     },
     /** A letter of the association. */
     letter({ title, body, measured, orders, model, cost }) {

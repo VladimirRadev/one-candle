@@ -60,6 +60,7 @@ async function office(req, res) {
     const body = JSON.parse((await read(req, 20e6)) || "{}");
     if (at === "POST /order") return json(req, res, 200, house.order(body.text, body.at, body.via));
     if (at === "POST /letter") return json(req, res, 200, house.letter(body));
+    if (at === "POST /close") { await house.close(); return send(req, res, 200, TYPES[".jsonl"], lines(record.events)); }
     if (at === "POST /checkpoint") return json(req, res, 200, { done: house.checkpoint(String(body.id)) });
     if (at === "POST /restored") return json(req, res, 200, house.restored(parse(body.record), body.at));
     json(req, res, 404, { error: "no such desk" });

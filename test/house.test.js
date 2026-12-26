@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { openRecord } from "../house/record.js";
 import { openHouse, MONEY } from "../house/house.js";
 import { replay, parse } from "../public/record.js";
+import { complaints, KINDS } from "../house/agent.js";
 
 const DUCK = JSON.stringify({ name: "a duck", why: "The roof was quiet.", zone: "roof", palette: { a: "#ffcc00", b: "#ff0000" }, shapes: ["ellipse a 17 20 14 9", "ellipse a 10 9 6 6", "rect b 2 8 4 3"], lights: { count: 10, colours: ["#ffffff"], mode: "blink" } });
 function setup({ answers = [DUCK], ok = true, cost = 0.003, t = Date.parse("2026-12-26T12:05:00Z") } = {}) {
@@ -104,4 +105,32 @@ test("letters are plain text", () => {
   assert.throws(() => house.letter({ title: "Notice", body: "<script>" }));
   assert.equal(house.letter({ title: "Notice of violation", body: "One candle was agreed." }).number, 1);
   assert.equal(replay([]).lit, false);
+});
+test("without a letter every piece is of another kind, after a letter every second piece answers it", async () => {
+  const { house, asked, record } = setup();
+  order(house);
+  await house.work();
+  await house.work();
+  assert.ok(asked[0][1].content.includes(KINDS[0]) && asked[1][1].content.includes(KINDS[1]));
+  house.letter({ title: "About the duck", body: "Dear neighbour, the duck has a red bill. We do not permit the duck." });
+  for (let i = 0; i < 3; i++) await house.work();
+  assert.deepEqual(record.events.filter((e) => e.kind === "hang").map((e) => e.answers), [undefined, undefined, 1, undefined, 1]);
+  assert.match(asked[2][1].content, /duck \(1\)[^]*more of exactly that/);
+  assert.ok(asked[3][1].content.includes(KINDS[3]));
+});
+test("complaints are counted in letters, not guessed", () => {
+  const letters = [{ title: "Lamps", body: "The crown is on sideways. The lamps blink." }, { title: "Again", body: "The lamps still blink. Two crowns are not better." }];
+  assert.deepEqual(complaints(["a golden lobster wearing a crown", "a teapot"], letters), [["lamps", 2], ["crown", 2]]);
+});
+test("when the association is at the door nothing new begins and the last piece is finished", async () => {
+  const { house, record, clock } = setup();
+  order(house);
+  const ring = house.ring("a duck", "x");
+  await house.close();
+  assert.equal(record.events.at(-1).kind, "hang");
+  await ring;
+  assert.ok((await house.ring("a duck", "y")).no);
+  assert.equal((await house.work()).nothing, "closed");
+  clock.t += 181e3;
+  assert.ok((await house.ring("a duck", "y")).piece);
 });
