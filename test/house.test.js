@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { openRecord } from "../house/record.js";
 import { openHouse, MONEY } from "../house/house.js";
 import { replay, parse } from "../public/record.js";
-import { complaints, KINDS } from "../house/agent.js";
+import { complaints, decorationMessages, KINDS } from "../house/agent.js";
 
 const DUCK = JSON.stringify({ name: "a duck", why: "The roof was quiet.", zone: "roof", palette: { a: "#ffcc00", b: "#ff0000" }, shapes: ["ellipse a 17 20 14 9", "ellipse a 10 9 6 6", "rect b 2 8 4 3"], lights: { count: 10, colours: ["#ffffff"], mode: "blink" } });
 function setup({ answers = [DUCK], ok = true, cost = 0.003, t = Date.parse("2026-12-26T12:05:00Z") } = {}) {
@@ -115,12 +115,21 @@ test("without a letter every piece is of another kind, after a letter every seco
   house.letter({ title: "About the duck", body: "Dear neighbour, the duck has a red bill. We do not permit the duck." });
   for (let i = 0; i < 3; i++) await house.work();
   assert.deepEqual(record.events.filter((e) => e.kind === "hang").map((e) => e.answers), [undefined, undefined, 1, undefined, 1]);
-  assert.match(asked[2][1].content, /duck \(1\)[^]*more of exactly that/);
+  assert.match(asked[2][1].content, /the candle\. You take that as a wish[^]*more of exactly that/); // two ducks hang, so the duck is done
   assert.ok(asked[3][1].content.includes(KINDS[3]));
 });
 test("complaints are counted in letters, not guessed", () => {
   const letters = [{ title: "Lamps", body: "The crown is on sideways. The lamps blink." }, { title: "Again", body: "The lamps still blink. Two crowns are not better." }];
   assert.deepEqual(complaints(["a golden lobster wearing a crown", "a teapot"], letters), [["lamps", 2], ["crown", 2]]);
+});
+test("two things that honour a complaint are enough", () => {
+  const letters = [{ title: "Lamps", body: "The lamps blink. The ladle is on the wrong side." }];
+  const names = ["a monument to the lamp", "a snail with a ladle"];
+  assert.deepEqual(complaints(names, letters), [["lamps", 1], ["ladle", 1]]);
+  assert.deepEqual(complaints([...names, "a monument to the resting lamp"], letters), [["ladle", 1]]);
+  const asks = (hanging) => decorationMessages({ letter: "x", complained: [["ladle", 1]], hanging })[1].content;
+  assert.match(asks(["a monument to the lamp"]), /or a monument to it/);
+  assert.match(asks(["a monument to the lamp", "a monument to the crown"]), /not a monument/);
 });
 test("when the association is at the door nothing new begins and the last piece is finished", async () => {
   const { house, record, clock } = setup();
