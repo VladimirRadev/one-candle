@@ -74,7 +74,7 @@ export async function fileCase(events) {
     await tries(letterName(e), () => box.upload({ parent: { id: drawer } }, letterName(e), letterPdf(e), { content_created_at: at, content_modified_at: at }));
   }
   await tries("Inventory.csv", async () => {
-    const old = (await box.list(root, "name")).find((f) => f.name === "Inventory.csv"); // Box keeps the old versions
+    const old = (await box.list(root, "name")).find((f) => f.name === "Inventory.csv"); // a new version of the same file, not a second file
     await box.upload(old ? { id: old.id } : { parent: { id: root } }, "Inventory.csv", inventory(events));
   });
 }
