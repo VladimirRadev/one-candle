@@ -7,7 +7,7 @@ import { wishProblem, nameProblem } from "./words.js";
 import { replay } from "../public/record.js";
 import { execFileSync } from "node:child_process";
 
-export const MONEY = { spentBefore: 0.98, all: 3, agentPerDay: 0.22, until: "2027-01-02T08:00:00Z" }; // dollars; 0.98 went into choosing the model and into tests
+export const MONEY = { spentBefore: 0.99, all: 3, agentPerDay: 0.22, until: "2027-01-02T08:00:00Z" }; // dollars; 0.99 went into choosing the model and into tests
 export const LIMIT = { ringSeconds: 120, ringsPerDay: 300, letter: 1400, answer: 300 };
 /** One line of text without signs that are not text, cut at max. For what the owner writes: it is never refused. */
 export const plain = (text, max) => [...String(text ?? "").replace(/[<>{}\p{C}]/gu, " ").replace(/\s+/g, " ").trim()].slice(0, max).join("");
