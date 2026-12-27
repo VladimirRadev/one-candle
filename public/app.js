@@ -3,6 +3,7 @@ import { replay, parse } from "./record.js";
 import { W, H } from "./scene.js";
 import { drawNotice } from "./notice.js";
 
+const CASE_FILE = ""; // the public link of the folder in Box, made by hand. The page shows it only when it is here.
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const stage = createStage($("stage"), { still: calm });
@@ -54,6 +55,7 @@ function tell(e) {
     case "refused": return `The check refused a chart: ${e.reason}.`;
     case "ring": return e.shown ? `The bell rang: “${e.wish}”.` : "The bell rang. The wish did not pass the check.";
     case "letter": return `Letter number ${e.number} from the neighbours: ${e.title}.`;
+    case "answer": return `The owner answered the association with a file in Box: “${e.text}”`;
     case "restore": return `The association had the house restored to one candle. ${e.removed} things are gone.`;
     default: return "The house woke up.";
   }
@@ -63,6 +65,11 @@ function tell(e) {
 function paper(e) {
   const el = (tag, text, cls) => Object.assign(document.createElement(tag), text != null && { textContent: text }, cls && { className: cls });
   const p = el("article", null, "paper"), head = el("header");
+  if (e.kind === "answer") {
+    head.append(el("span", `The owner of the house, from the Box account of ${e.account}`), el("span", when(e.at)));
+    p.append(head, el("p", e.text));
+    return p;
+  }
   head.append(el("span", "Neighbourhood association of the knitted street"), el("span", `Letter ${e.number}, ${when(e.at)}`));
   p.append(head, el("h2", e.title), el("p", e.body));
   if (e.measured) {
@@ -74,7 +81,7 @@ function paper(e) {
   return p;
 }
 function openLetters() {
-  const all = replay(events).letters;
+  const all = events.filter((e) => e.kind === "letter" || e.kind === "answer");
   $("papers").replaceChildren(...(all.length ? all.toReversed().map(paper) : [paper({ number: 0, at: Date.now(), title: "No letters yet", body: "The association has not written yet. It is sharpening its pencil." })]));
   $("post").showModal();
 }
@@ -184,6 +191,7 @@ function waitForTheHour() { // the agent works at every full and half hour, so o
   setTimeout(async () => { if (!document.hidden) await refresh().catch(() => {}); waitForTheHour(); }, next * 1000);
 }
 
+if (CASE_FILE) Object.assign($("case-file"), { href: CASE_FILE, hidden: false });
 $("open-letters").onclick = $("envelope").onclick = () => { stop(); openLetters(); };
 $("bell").onclick = () => { stop(); $("bell").classList.remove("call"); $("wish").focus(); };
 $("play").onclick = () => { stop(); film(Math.min(40, 4 + events.length / 8)); };
