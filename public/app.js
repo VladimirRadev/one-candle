@@ -3,7 +3,7 @@ import { replay, parse } from "./record.js";
 import { W, H } from "./scene.js";
 import { drawNotice } from "./notice.js";
 
-const CASE_FILE = ""; // the public link of the folder in Box, made by hand. The page shows it only when it is here.
+const CASE_FILE = "https://app.box.com/s/25r1cqetptp2y3ewlzjruduicw51p1dx"; // the public link of the folder in Box, made by hand. The page shows it only when it is here.
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const stage = createStage($("stage"), { still: calm });
