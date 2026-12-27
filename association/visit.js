@@ -48,7 +48,7 @@ for (const o of [{ effort: "low" }, { effort: "low" }, { model: "openrouter/free
   try {
     const a = await ask(letterMessages({ events, measured, number, restore, refused }), o), draft = readLetter(a.text);
     cost += a.cost;
-    refused = letterProblem(draft, measured, number) ?? undefined;
+    refused = letterProblem(draft, measured, number, state.things.map((t) => t.name)) ?? undefined;
     if (!refused) { letter = { ...draft, model: a.model }; break; }
   } catch (e) { cost += e.cost ?? 0; console.log(e.message); }
   if (refused) console.log("draft refused:", refused);

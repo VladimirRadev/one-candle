@@ -1,6 +1,6 @@
-import test from "node:test";
+import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openRecord } from "../house/record.js";
@@ -9,8 +9,11 @@ import { replay, parse } from "../public/record.js";
 import { complaints, decorationMessages, KINDS } from "../house/agent.js";
 
 const DUCK = JSON.stringify({ name: "a duck", why: "The roof was quiet.", zone: "roof", palette: { a: "#ffcc00", b: "#ff0000" }, shapes: ["ellipse a 17 20 14 9", "ellipse a 10 9 6 6", "rect b 2 8 4 3"], lights: { count: 10, colours: ["#ffffff"], mode: "blink" } });
+const folder = mkdtempSync(join(tmpdir(), "candle-"));
+after(() => rmSync(folder, { recursive: true, force: true }));
+let files = 0;
 function setup({ answers = [DUCK], ok = true, cost = 0.003, t = Date.parse("2026-12-26T12:05:00Z") } = {}) {
-  const file = join(mkdtempSync(join(tmpdir(), "candle-")), "record.jsonl"), record = openRecord(file), asked = [], clock = { t };
+  const file = join(folder, `record-${++files}.jsonl`), record = openRecord(file), asked = [], clock = { t };
   const house = openHouse(record, {
     now: () => clock.t,
     ask: async (m) => { asked.push(m); const a = answers[Math.min(asked.length, answers.length) - 1]; if (a instanceof Error) throw a; return { text: a, cost, ms: 5, model: "test" }; },

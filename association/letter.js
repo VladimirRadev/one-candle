@@ -1,6 +1,7 @@
 // The neighbourhood association: measures with code, writes with a model, and code reads the letter again before it is posted.
 import { replay } from "../public/record.js";
 import { W, H } from "../public/scene.js";
+import { LIMIT } from "../house/house.js";
 
 const sides = (t) => [t.chart[0].length, t.chart.length];
 
@@ -26,17 +27,19 @@ export function measure(events, now = Date.now()) {
 
 const WORDS = "three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand dozen".split(" ");
 
-/** Null when the letter may be posted, else the reason. A number that nobody measured is a lie, also in a joke. */
-export function letterProblem({ title, body } = {}, measured, number) {
+/** Null when the letter may be posted, else the reason. A number that nobody measured is a lie, also in a joke.
+ *  Only the name of a thing that hangs there may bring its own: "a snail juggling nine golden ladles". */
+export function letterProblem({ title, body } = {}, measured, number, names = []) {
   if (typeof title !== "string" || typeof body !== "string") return "the answer had no title or no body";
   if (title.length < 4 || title.length > 70) return "the title must have 4 to 70 characters";
-  if (body.length < 150 || body.length > 1000) return `the letter must have 150 to 1000 characters, it had ${body.length}`;
+  if (body.length < 150 || body.length > LIMIT.letter) return `the letter must have 150 to ${LIMIT.letter} characters, it had ${body.length}`;
   if (/[<>{}[\]*#_|]|https?:/.test(title + body)) return "the letter had signs that do not belong on paper";
   if (/[—–]/.test(title + body)) return "the letter had long dashes";
-  const known = new Set([...JSON.stringify(measured).matchAll(/\d+/g)].map((m) => m[0]).concat("0", "1", "26", String(number)));
+  const known = new Set([...(JSON.stringify(measured) + names).matchAll(/\d+/g)].map((m) => m[0]).concat("0", "1", "26", String(number)));
   const invented = [...(title + " " + body).matchAll(/\d+/g)].map((m) => m[0]).filter((n) => !known.has(n));
   if (invented.length) return `the number ${invented[0]} was never measured`;
-  const word = (title + " " + body).toLowerCase().split(/[^a-z]+/).find((w) => WORDS.includes(w));
+  const words = (t) => t.toLowerCase().split(/[^a-z]+/), named = words(names.join(" "));
+  const word = words(title + " " + body).find((w) => WORDS.includes(w) && !named.includes(w));
   if (word) return `write measured numbers in digits, and do not invent one: "${word}"`;
   return null;
 }

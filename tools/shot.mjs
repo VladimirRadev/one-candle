@@ -1,9 +1,12 @@
 // Muted headless Chrome with its own profile: node tools/shot.mjs <url> <out.png> [width] [height] [scale] [wait ms] [js]
 import { spawn } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 const [url, out, w = 1280, h = 720, scale = 1, wait = 1500, js = ""] = process.argv.slice(2);
-const chrome = spawn("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", ["--headless=new", "--mute-audio", "--no-first-run", "--remote-debugging-port=0", `--user-data-dir=${mkdtempSync(tmpdir() + "/candle-")}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+const profile = mkdtempSync(tmpdir() + "/candle-");
+const chrome = spawn("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", ["--headless=new", "--mute-audio", "--no-first-run", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+process.on("exit", () => { chrome.kill("SIGKILL"); rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }); }); // also when something below fails
+for (const s of ["SIGTERM", "SIGINT"]) process.on(s, () => process.exit(1));
 const port = await new Promise((ok) => { let s = ""; chrome.stderr.on("data", (d) => { s += d; const m = s.match(/127\.0\.0\.1:(\d+)/); if (m) ok(m[1]); }); });
 const tab = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json();
 const ws = new WebSocket(tab.webSocketDebuggerUrl);
@@ -17,5 +20,5 @@ await send("Page.navigate", { url });
 await new Promise((r) => setTimeout(r, +wait));
 if (js) { const r = await send("Runtime.evaluate", { expression: js, awaitPromise: true, returnByValue: true, userGesture: true }); console.log(JSON.stringify(r.result?.result?.value ?? r.result?.exceptionDetails ?? null)); }
 if (out !== "-") writeFileSync(out, Buffer.from((await send("Page.captureScreenshot", { format: "png" })).result.data, "base64"));
-ws.close(); chrome.kill();
+ws.close();
 process.exit(0);

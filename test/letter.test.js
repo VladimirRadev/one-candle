@@ -17,6 +17,10 @@ test("only measured numbers may stand in a letter", () => {
   assert.equal(letterProblem(body(`We counted 2 things and ${m.lamps} lamps.`), m, 4), null);
   assert.match(letterProblem(body("We counted 77 things."), m, 4), /77/);
   assert.match(letterProblem(body("We counted seventeen things."), m, 4), /seventeen/);
+  assert.equal(letterProblem(body("We did not ask for a snail juggling nine golden ladles."), m, 4, ["a snail juggling nine golden ladles"]), null);
+  assert.match(letterProblem(body("We counted nine things and seventeen lamps."), m, 4, ["a snail juggling nine golden ladles"]), /seventeen/);
+  assert.equal(letterProblem(body("A flamingo has 2 legs. ".repeat(48)), m, 4), null, "a letter of 1100 characters fits on the paper");
+  assert.match(letterProblem(body("A flamingo has 2 legs. ".repeat(80)), m, 4), /1400/);
   assert.match(letterProblem(body("<b>No</b>"), m, 4), /signs/);
   assert.match(letterProblem(undefined, m, 4), /no title/);
   assert.match(letterProblem({ title: "Short", body: "No." }, m, 4), /150/);
