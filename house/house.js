@@ -8,7 +8,9 @@ import { replay } from "../public/record.js";
 import { execFileSync } from "node:child_process";
 
 export const MONEY = { spentBefore: 0.98, all: 3, agentPerDay: 0.22, until: "2027-01-02T08:00:00Z" }; // dollars; 0.98 went into choosing the model and into tests
-export const LIMIT = { ringSeconds: 120, ringsPerDay: 300, letter: 1400 };
+export const LIMIT = { ringSeconds: 120, ringsPerDay: 300, letter: 1400, answer: 300 };
+/** One line of text without signs that are not text, cut at max. For what the owner writes: it is never refused. */
+export const plain = (text, max) => [...String(text ?? "").replace(/[<>{}\p{C}]/gu, " ").replace(/\s+/g, " ").trim()].slice(0, max).join("");
 
 export function openHouse(record, { ask = askModel, mayShow = mayShowModel, now = Date.now, random = Math.random } = {}) {
   const visitors = new Map(); // address -> time of the last ring, only in memory
@@ -117,10 +119,11 @@ export function openHouse(record, { ask = askModel, mayShow = mayShowModel, now 
       closed = now() + 180e3; // the restore starts this program again, and if it fails the door opens by itself
       while (open) await new Promise((r) => setTimeout(r, 200));
     },
-    /** A letter of the association. */
-    letter({ title, body, measured, orders, model, cost }) {
+    /** A letter of the association. When it answers the owner, his answer goes into the record just before it. */
+    letter({ title, body, measured, orders, model, cost, answer }) {
       const number = state().letters.length + 1;
       if (nameProblem(title, 80) || typeof body !== "string" || body.length > LIMIT.letter || /[<>{}]/.test(body)) throw new Error("this letter has no proper form");
+      if (answer) record.add("answer", "owner", { text: plain(answer.text, LIMIT.answer), account: plain(answer.account, 80), file: plain(answer.file, 80), version: plain(answer.version, 30) });
       return record.add("letter", "association", { number, title, body, measured, orders, model, cost });
     },
     /** Fly keeps a picture of this disk on which only the first candle hangs. The whole record waits in memory meanwhile. */
