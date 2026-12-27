@@ -32,3 +32,9 @@ test("the order to restore is asked for only when it is due", () => {
   assert.deepEqual(readLetter('ok {"title":" A ","body":"B"}'), { title: "A", body: "B" });
   assert.equal(readLetter("no"), undefined);
 });
+test("a thing from the attic has no reason, and the secretary does not read 'undefined'", () => {
+  const letter = { n: 4, at: "2026-12-26T12:00:00Z", kind: "letter", by: "association", number: 1, title: "A", body: "B" };
+  const asked = letterMessages({ events: [...events, letter, { ...events[1], n: 5, answers: 1 }, { ...events[2], n: 6, answers: 1, why: "You said wreath." }], measured: m, number: 2 })[1].content;
+  assert.ok(asked.includes('["a steam train","a wreath: You said wreath."]'));
+  assert.ok(!asked.includes("undefined"));
+});
