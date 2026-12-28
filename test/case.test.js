@@ -84,11 +84,12 @@ after(() => { processes.forEach((p) => p.kill("SIGKILL")); servers.forEach((s) =
 const listen = async (f) => { const s = createServer(f); servers.push(s); s.listen(0, "127.0.0.1"); await once(s, "listening"); return `http://127.0.0.1:${s.address().port}`; };
 const bodyOf = async (req) => { const parts = []; for await (const p of req) parts.push(p); return Buffer.concat(parts); };
 
-const box = { up: true, items: [{ id: "0", type: "folder", parent: null }], log: [] };
+const box = { up: true, asleep: 0, items: [{ id: "0", type: "folder", parent: null }], log: [] };
 async function smallBox(req, res) {
   const body = await bodyOf(req), url = new URL(req.url, "http://box"), say = (status, value) => { res.writeHead(status); res.end(typeof value === "string" ? value : JSON.stringify(value)); };
   box.log.push(`${req.method} ${url.pathname}`);
   if (!box.up) return say(503, "");
+  if (box.asleep-- > 0) return say(401, "the sign-in is being renewed");
   const add = (item) => { const old = box.items.find((i) => i.name === item.name && i.parent === item.parent); if (old) return say(409, { context_info: { conflicts: [{ id: old.id }] } }); box.items.push({ id: String(box.items.length), ...item }); say(201, box.items.at(-1)); };
   let m;
   if (url.pathname === "/2.0/folders") { const { name, parent } = JSON.parse(body); return add({ type: "folder", name, parent: parent.id }); }
@@ -102,7 +103,7 @@ const REPLY = JSON.stringify({ title: "About the ladder", body: "Dear neighbour,
 
 test("a visit files the letter, reads the answer once, and goes on alone when Box is down", { timeout: 120e3 }, async () => {
   const root = new URL("..", import.meta.url).pathname, port = 20000 + (process.pid % 20000), office = `http://127.0.0.1:${port + 1}`;
-  const model = await listen((req, res) => { res.end(JSON.stringify({ choices: [{ message: { content: REPLY } }] })); }), env = { ...process.env, MODEL_URL: model, BOX_URL: await listen(smallBox), OFFICE_URL: office, DATA: join(folder, "cabinet"), PATH: `${folder}:${process.env.PATH}` };
+  const model = await listen((req, res) => { res.end(JSON.stringify({ choices: [{ message: { content: REPLY } }] })); }), env = { ...process.env, BOX_WAIT: "20", MODEL_URL: model, BOX_URL: await listen(smallBox), OFFICE_URL: office, DATA: join(folder, "cabinet"), PATH: `${folder}:${process.env.PATH}` };
   const house = spawn(process.execPath, ["house/server.js"], { cwd: root, env: { ...env, DATA: join(folder, "house"), PORT: port, OFFICE: port + 1 } });
   processes.push(house);
   while (!(await fetch(office + "/record").catch(() => null))) await new Promise((r) => setTimeout(r, 50));
@@ -121,7 +122,9 @@ test("a visit files the letter, reads the answer once, and goes on alone when Bo
   assert.deepEqual(names("Letters"), []);
 
   box.up = true;
+  box.asleep = 2; // as after three hours without a call
   v = await visit();
+  assert.match(readFileSync(join(folder, "cabinet", "box.log"), "utf8"), /try 2: Box answered 401 to \/2.0\/folders\?fields=id the sign-in/);
   assert.deepEqual(names("Letters"), v.record.filter((e) => e.kind === "letter").map(letterName), "the letter of the visit without Box is there too");
   assert.equal(names("Letters").length, 2);
   assert.ok(readPdf(box.items.find((i) => /^Letter 02/.test(i.name)).versions[0]).text.includes("About the ladder"));

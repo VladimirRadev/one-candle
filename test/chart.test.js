@@ -17,6 +17,9 @@ test("bad charts are refused with a reason", () => {
   bad((c) => (c.palette.b = "#ff0000"), /1 colours/);
   bad((c) => (c.chart = Array(6).fill("ab......").map((r, i) => (i > 2 ? "........" : r))), /only/);
   bad((c) => (c.chart = Array(6).fill("abababab")), /blanket/);
+  const stamp = { chart: ["aaaaaaaa", "abbbbbba", "abbccbba", "abbccbba", "abbbbbba", "aaaaaaaa"], palette: { a: "#ffffff", b: "#cc2233", c: "#2244cc" } };
+  assert.equal(chartProblem(stamp), null, "a stamp is a full rectangle with a picture on it");
+  assert.match(chartProblem({ ...stamp, chart: ["aaaaaaaa", "aaaaaaaa", "aabcaaaa", "aaaaaaaa", "aaaaaaaa", "aaaaaaaa"] }), /blanket/, "a background is not a thing");
   bad((c) => (c.lamps = Array(31).fill([0, 0, "#ffffff", "blink"])), /lamps/);
   bad((c) => (c.lamps = [[9, 0, "#ffffff", "blink"]]), /outside/);
   bad((c) => (c.lamps = [[0, 0, "#ffffff", "explode"]]), /mode/);

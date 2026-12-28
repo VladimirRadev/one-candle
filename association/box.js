@@ -3,17 +3,31 @@
 import { replay } from "../public/record.js";
 import { plain, LIMIT } from "../house/house.js";
 import { letterPdf } from "./pdf.js";
+import { appendFileSync } from "node:fs";
 
 const BOX = process.env.BOX_URL ?? "http://sprite.internal/v1/gateway/box/d577BCXqK8vDU0kDYhaCsQ";
 
-/** One call may take 20 seconds, all calls together the given seconds. */
-function openBox(seconds) {
+const LOG = (process.env.DATA ?? new URL("../data", import.meta.url).pathname) + "/box.log";
+const note = (why) => { try { appendFileSync(LOG, `${new Date().toISOString()} ${why}\n`); } catch { /* a log may never stop a visit */ } };
+const PASSES = [401, 403, 408, 425, 429]; // and every 5xx: after hours without a call Fly has to renew the sign-in at Box first
+
+/** One try may take 12 seconds and there are three, all calls together get the given seconds. */
+function openBox(seconds, wait = +(process.env.BOX_WAIT ?? 2000)) {
   const end = Date.now() + seconds * 1000;
   async function call(path, options, mayExist) {
-    const r = await fetch(BOX + path, { ...options, signal: AbortSignal.timeout(Math.max(1, Math.min(20e3, end - Date.now()))) });
-    const body = await r.text();
-    if (!r.ok && !(mayExist && r.status === 409)) throw new Error(`Box answered ${r.status} to ${path}`);
-    return body;
+    for (let i = 1; ; i++) {
+      let why, passes = true;
+      try {
+        const r = await fetch(BOX + path, { ...options, signal: AbortSignal.timeout(Math.max(1, Math.min(12e3, end - Date.now()))) });
+        const body = await r.text();
+        if (r.ok || (mayExist && r.status === 409)) return body;
+        why = `Box answered ${r.status} to ${path}`;
+        passes = PASSES.includes(r.status) || r.status >= 500;
+        note(`try ${i}: ${why} ${body.slice(0, 160)}`);
+      } catch (e) { why = `${path}: ${e.message}`; note(`try ${i}: ${why}`); }
+      if (!passes || i === 3 || Date.now() + 2000 > end) throw new Error(why);
+      await new Promise((r) => setTimeout(r, wait));
+    }
   }
   return {
     text: (id) => call(`/2.0/files/${id}/content`),
