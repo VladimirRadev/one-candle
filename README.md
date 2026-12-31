@@ -2,8 +2,8 @@
 
 **On 26 December I asked my agent for one candle. It has not stopped decorating since, and the neighbours are suing.**
 
-![The knitted street with thirty decorations](docs/thirty-things.png)
-*A test picture from the first morning, before the record began.*
+![The knitted street with 80 decorations around one candle](docs/full-street.png)
+*The street on 31 December at 18:15 Sofia time, drawn from the record: 80 things, 1,024 lamps, one candle. A minute later the neighbours restored it.*
 
 An entry for [Hack-mas by Fly.io](https://fly.io/hackmas), built between 26 December 2026 and 1 January 2027.
 
