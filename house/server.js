@@ -11,8 +11,7 @@ const DATA = process.env.DATA ?? new URL("../data", import.meta.url).pathname, P
 const record = openRecord(join(DATA, "record.jsonl")), house = openHouse(record);
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml", ".jsonl": "application/x-ndjson; charset=utf-8", ".json": "application/json; charset=utf-8" };
-const SAFE = { "x-robots-tag": "noindex", // until the release on 1 January
-  "content-security-policy": "default-src 'self'; img-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
+const SAFE = { "content-security-policy": "default-src 'self'; img-src 'self' blob: data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" };
 
 function send(req, res, status, type, body, more = {}) {
   const zip = body.length > 900 && type !== TYPES[".png"] && /gzip/.test(req.headers["accept-encoding"] ?? "");

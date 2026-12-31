@@ -17,6 +17,10 @@ test("only measured numbers may stand in a letter", () => {
   assert.equal(letterProblem(body(`We counted 2 things and ${m.lamps} lamps.`), m, 4), null);
   assert.match(letterProblem(body("We counted 77 things."), m, 4), /77/);
   assert.match(letterProblem(body("We counted seventeen things."), m, 4), /seventeen/);
+  assert.equal(letterProblem(body("We did not ask for a snail juggling nine golden ladles."), m, 4, ["a snail juggling nine golden ladles"]), null);
+  assert.match(letterProblem(body("We counted nine things and seventeen lamps."), m, 4, ["a snail juggling nine golden ladles"]), /seventeen/);
+  assert.equal(letterProblem(body("A flamingo has 2 legs. ".repeat(48)), m, 4), null, "a letter of 1100 characters fits on the paper");
+  assert.match(letterProblem(body("A flamingo has 2 legs. ".repeat(80)), m, 4), /1400/);
   assert.match(letterProblem(body("<b>No</b>"), m, 4), /signs/);
   assert.match(letterProblem(undefined, m, 4), /no title/);
   assert.match(letterProblem({ title: "Short", body: "No." }, m, 4), /150/);
@@ -27,4 +31,10 @@ test("the order to restore is asked for only when it is due", () => {
   assert.match(letterMessages({ events, measured: m, number: 1 })[1].content, /only warns/);
   assert.deepEqual(readLetter('ok {"title":" A ","body":"B"}'), { title: "A", body: "B" });
   assert.equal(readLetter("no"), undefined);
+});
+test("a thing from the attic has no reason, and the secretary does not read 'undefined'", () => {
+  const letter = { n: 4, at: "2026-12-26T12:00:00Z", kind: "letter", by: "association", number: 1, title: "A", body: "B" };
+  const asked = letterMessages({ events: [...events, letter, { ...events[1], n: 5, answers: 1 }, { ...events[2], n: 6, answers: 1, why: "You said wreath." }], measured: m, number: 2 })[1].content;
+  assert.ok(asked.includes('["a steam train","a wreath: You said wreath."]'));
+  assert.ok(!asked.includes("undefined"));
 });

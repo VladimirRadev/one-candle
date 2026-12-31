@@ -5,8 +5,9 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { ask } from "../house/model.js";
 import { parse, replay } from "../public/record.js";
 import { measure, letterMessages, letterProblem, readLetter, form } from "./letter.js";
+import { readAnswer, fileCase } from "./box.js";
 
-const HOUSE = process.env.HOUSE ?? "candle-house", OFFICE = `http://office--${HOUSE}.sprite.internal`;
+const HOUSE = process.env.HOUSE ?? "candle-house", OFFICE = process.env.OFFICE_URL ?? `http://office--${HOUSE}.sprite.internal`;
 const CABINET = process.env.DATA ?? new URL("../data", import.meta.url).pathname;
 const OPENROUTER = "http://sprite.internal/v1/gateway/openrouter/ysL89tbqqCTvlitfUPX1ew/v1/chat/completions";
 const post = async (path, body) => {
@@ -42,19 +43,20 @@ const state = replay(events);
 if (state.hung < 4) { console.log("fewer than 4 things ever hung here, nothing to complain about yet"); process.exit(0); }
 
 const measured = measure(events), number = state.letters.length + 1, restore = state.full || process.argv.includes("--restore");
-let letter, refused, cost = 0;
+let letter, refused, cost = 0, answer;
+try { answer = await readAnswer(events); } catch (e) { console.log("no look into Box:", e.message); } // then the next visit reads it
 // two drafts through one connector, one through the other when the first is down, then the paper form
 for (const o of [{ effort: "low" }, { effort: "low" }, { model: "openrouter/free", url: OPENROUTER, effort: "low", maxTokens: 7000 }]) {
   try {
-    const a = await ask(letterMessages({ events, measured, number, restore, refused }), o), draft = readLetter(a.text);
+    const a = await ask(letterMessages({ events, measured, number, restore, refused, answer: answer?.text }), o), draft = readLetter(a.text);
     cost += a.cost;
-    refused = letterProblem(draft, measured, number) ?? undefined;
+    refused = letterProblem(draft, measured, number, state.things.map((t) => t.name), answer?.text) ?? undefined;
     if (!refused) { letter = { ...draft, model: a.model }; break; }
   } catch (e) { cost += e.cost ?? 0; console.log(e.message); }
   if (refused) console.log("draft refused:", refused);
 }
-letter ??= { ...form(measured, number, restore), model: "form" };
-await post("/letter", { ...letter, measured, cost: +cost.toFixed(6), ...(restore && { orders: "restore" }) });
+letter ??= { ...form(measured, number, restore, answer), model: "form" };
+await post("/letter", { ...letter, measured, cost: +cost.toFixed(6), answer, ...(restore && { orders: "restore" }) });
 console.log(letter.model, "|", letter.title, "\n" + letter.body);
 
 if (restore) {
@@ -65,3 +67,6 @@ if (restore) {
   if (process.env.BREAK_OFF) process.exit(1); // only for the test of the recovery
   await giveBack(new Date().toISOString());
 }
+
+// last of all, so that nothing here can delay the letter or the restore
+try { await fileCase(parse(await get())); } catch (e) { console.log("the case file has to wait for the next visit:", e.message); }

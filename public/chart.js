@@ -1,7 +1,7 @@
 // A decoration is a knitting chart: rows of colour letters, "." is no stitch.
 // The model never touches the scene. It describes shapes, this file knits them and checks the result.
 
-export const LIMITS = { min: 6, max: 40, minColours: 2, maxColours: 6, minFill: 0.25, maxFill: 0.9, maxLamps: 30, maxShapes: 40 };
+export const LIMITS = { min: 6, max: 40, minColours: 2, maxColours: 6, minFill: 0.25, maxFill: 0.9, maxOneColour: 0.7, maxLamps: 30, maxShapes: 40 };
 
 const inPoly = (pts, x, y) => {
   let inside = false;
@@ -74,7 +74,11 @@ export function chartProblem({ chart, palette, lamps = [] }) {
   if (colours.size < L.minColours || colours.size > L.maxColours) return `it uses ${colours.size} colours, allowed are ${L.minColours} to ${L.maxColours}`;
   const fill = chart.join("").replaceAll(".", "").length / (w * h);
   if (fill < L.minFill) return `only ${Math.round(fill * 100)} % of the chart is knitted, needed are ${L.minFill * 100} %`;
-  if (fill > L.maxFill) return `${Math.round(fill * 100)} % of the chart is knitted, that is a blanket and not a thing`;
+  if (fill > L.maxFill) { // a stamp or a door is a full rectangle too, but it has a picture on it
+    const all = chart.join("").replaceAll(".", ""), of = {};
+    for (const c of all) of[palette[c].toLowerCase()] = (of[palette[c].toLowerCase()] ?? 0) + 1;
+    if (colours.size < 3 || Math.max(...Object.values(of)) > L.maxOneColour * all.length) return `${Math.round(fill * 100)} % of the chart is knitted, that is a blanket and not a thing`;
+  }
   if (!Array.isArray(lamps) || lamps.length > L.maxLamps) return `more than ${L.maxLamps} lamps`;
   for (const l of lamps) {
     const [x, y, colour, mode] = Array.isArray(l) ? l : [];
