@@ -7,6 +7,7 @@
 
 An entry for [Hack-mas by Fly.io](https://fly.io/hackmas), built between 26 December 2026 and 1 January 2027.
 
+- **The film (1:40):** https://youtu.be/iV2dYiBX4jc
 - **The house, live until 2 January 2027:** https://candle-house-cal3h.sprites.app
 - **The replay, which stays after that:** https://vladimirradev.github.io/one-candle/
 - Ring the bell, wish for something ("a flamingo dressed as the pope"), and a few seconds later the agent has knitted it onto the house. You leave with a Notice of Violation that shows your own thing.
