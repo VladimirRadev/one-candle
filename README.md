@@ -8,6 +8,7 @@
 An entry for [Hack-mas by Fly.io](https://fly.io/hackmas), built between 26 December 2026 and 1 January 2027.
 
 - **The house, live until 2 January 2027:** https://candle-house-cal3h.sprites.app
+- **The replay, which stays after that:** https://vladimirradev.github.io/one-candle/
 - Ring the bell, wish for something ("a flamingo dressed as the pope"), and a few seconds later the agent has knitted it onto the house. You leave with a Notice of Violation that shows your own thing.
 
 ## What happens here
@@ -71,7 +72,17 @@ When the model is down, the money is gone, or the house cannot answer, there is 
 
 ### Numbers from the record
 
-They are filled in on 31 December with `node tools/numbers.mjs`.
+Counted on 31 December at 22:36 Sofia time with `node tools/numbers.mjs public/record.jsonl`. The house goes on after that.
+
+| | |
+|---|---|
+| Since the one candle | 129.6 hours. The house slept for 127.7 of them (99 %) |
+| Things hung | 252: 233 drawn by a model (one of them for a ring of the bell), 19 from the attic |
+| Proposals that came to nothing | 66 of 299 (22 %). The check refused 48: 20 were blankets, 17 had a text that was too long, 8 were not in the agreed form, and for 3 there was no free place. In the other 18 the model was too slow (17) or gave no answer (1) |
+| Letters | 43: 41 by the model, 2 were the form letter |
+| Restored to one candle | 3 times, with 81, 82 and 80 things on the street |
+| Time of the model for one thing | 6.6 s in the median, 74 s at most |
+| Money for the models | $1.14 for everything in the record |
 
 ## Honest limits
 
